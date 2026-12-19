@@ -8,6 +8,28 @@ adapter that talks to Ollama when it is available.
 
 ---
 
+## Screenshots
+
+Desktop:
+
+| Dashboard | AI Chat |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard-desktop.png) | ![AI Chat](docs/screenshots/chat-desktop.png) |
+
+Phone, 390 px wide — the sidebar becomes a drawer:
+
+| Dashboard | AI Chat | Navigation |
+| --- | --- | --- |
+| ![Dashboard on a phone](docs/screenshots/dashboard-phone.png) | ![Chat on a phone](docs/screenshots/chat-phone.png) | ![Sidebar drawer](docs/screenshots/sidebar-phone.png) |
+
+![Settings](docs/screenshots/settings-desktop.png)
+
+The amber **MOCK** badge in every shot means no local model was connected when the picture
+was taken, so the replies come from the rule-based fallback — short and fixed, by design.
+With Ollama running the badge turns green and the same box answers with the model.
+
+---
+
 ## What Phase 1 actually does
 
 | Working now | Not built yet |
