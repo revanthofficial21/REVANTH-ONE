@@ -2,6 +2,7 @@
 // without importing each other.
 export const DEFAULT_SETTINGS = {
   apiBase: "",
+  authToken: "",
   lang: "en-IN",
   rate: 1,
   autoSpeak: false,

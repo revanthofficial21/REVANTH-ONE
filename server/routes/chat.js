@@ -2,6 +2,7 @@ import { Router } from "express";
 import config from "../config.js";
 import { chat, invalidateStatus } from "../services/modelAdapter.js";
 import { rateLimit } from "../middleware/security.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -85,6 +86,7 @@ router.post(
     max: config.limits.rateLimitMax,
     key: "chat",
   }),
+  requireAuth,
   async (req, res, next) => {
     try {
       const { errors, messages } = validateBody(req.body);
@@ -112,7 +114,7 @@ router.post(
 );
 
 // Force a fresh model probe (used by the "Recheck" button).
-router.post("/chat/refresh", async (req, res, next) => {
+router.post("/chat/refresh", requireAuth, async (req, res, next) => {
   try {
     invalidateStatus();
     res.json({ status: "refreshed" });

@@ -60,6 +60,23 @@ export default function Settings({ settings, onChange, health, onRefresh }) {
           </span>
         </label>
 
+        <label className="field">
+          <span className="field-label">Access token</span>
+          <input
+            className="field-input mono"
+            type="password"
+            value={settings.authToken}
+            onChange={(e) => update({ authToken: e.target.value })}
+            placeholder="only needed when the server sets AUTH_TOKEN"
+            spellCheck="false"
+            autoComplete="off"
+          />
+          <span className="field-hint">
+            Kept in this browser and sent as a Bearer token. Leave it empty for a local server,
+            which needs no token.
+          </span>
+        </label>
+
         <div className="row">
           <StatusPill health={health} onClick={onRefresh} />
           <button type="button" className="ghost-btn" onClick={onRefresh}>

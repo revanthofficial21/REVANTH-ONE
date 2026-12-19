@@ -1,19 +1,27 @@
 // Central configuration. Everything overridable with environment variables,
 // so no secret or machine-specific value is ever hard-coded in the source.
+function splitOrigins(raw) {
+  return String(raw || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 const config = {
-  version: "0.1.0",
+  version: "0.2.0",
   phase: 1,
   port: Number(process.env.PORT) || 5050,
-  // Bind to loopback only: the backend is never exposed to the network by default.
+  // Loopback by default. A host like Render needs HOST=0.0.0.0.
   host: process.env.HOST || "127.0.0.1",
   nodeEnv: process.env.NODE_ENV || "development",
 
+  // Shared secret for the API. Empty means "local only, no token".
+  authToken: process.env.AUTH_TOKEN || "",
+
   // Only these browser origins may call the API.
-  allowedOrigins: (process.env.ALLOWED_ORIGINS ||
-    "http://localhost:5173,http://127.0.0.1:5173")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
+  allowedOrigins: splitOrigins(
+    process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173"
+  ),
 
   ollama: {
     url: (process.env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/+$/, ""),

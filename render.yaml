@@ -1,0 +1,23 @@
+# Render blueprint — free web service, one process.
+# 1. Push this repo.  2. Render → New → Blueprint → pick the repo.
+# 3. Set ALLOWED_ORIGINS to your service URL and AUTH_TOKEN to a long random value.
+services:
+  - type: web
+    name: revanth-one
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: AUTH_TOKEN
+        generateValue: true
+      - key: OLLAMA_URL
+        sync: false

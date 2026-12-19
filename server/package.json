@@ -1,6 +1,6 @@
 {
   "name": "revanth-one-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "REVANTH ONE backend: health, chat, model adapter",
@@ -12,7 +12,6 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "cors": "^2.8.5",
     "express": "^4.19.2"
   }
 }

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm --prefix server ci
+
+      - name: Install frontend dependencies
+        run: npm --prefix client ci
+
+      - name: Build frontend
+        run: npm --prefix client run build
+
+      - name: Start backend
+        run: |
+          node server/index.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5050/api/health > /dev/null; then
+              echo "backend is up"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "backend did not start"
+          cat server.log
+          exit 1
+
+      - name: Smoke test the API
+        run: node scripts/smoke-test.mjs http://127.0.0.1:5050
+
+      - name: Show server log
+        if: always()
+        run: cat server.log || true

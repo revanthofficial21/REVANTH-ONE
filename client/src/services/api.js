@@ -9,6 +9,12 @@ export function getApiBase() {
   return raw.endsWith("/api") ? raw : raw + "/api";
 }
 
+function authHeaders() {
+  const settings = loadJSON("settings", {});
+  const token = String(settings.authToken || "").trim();
+  return token ? { Authorization: "Bearer " + token } : {};
+}
+
 async function request(path, { method = "GET", body, timeoutMs = 60000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -17,7 +23,7 @@ async function request(path, { method = "GET", body, timeoutMs = 60000 } = {}) {
   try {
     const res = await fetch(url, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
+      headers: { ...authHeaders(), ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });

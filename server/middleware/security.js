@@ -1,21 +1,41 @@
-import cors from "cors";
 import config from "../config.js";
 
-// CORS restricted to the known frontend origins.
-export const corsMiddleware = cors({
-  origin(origin, callback) {
-    // No Origin header: same-origin request, curl, or a server-side call.
-    if (!origin) return callback(null, true);
-    if (config.allowedOrigins.includes(origin)) return callback(null, true);
-    const err = new Error("Origin not allowed: " + origin + ". Add it to ALLOWED_ORIGINS to permit it.");
-    err.status = 403;
-    err.code = "ORIGIN_NOT_ALLOWED";
-    return callback(err);
-  },
-  methods: ["GET", "POST"],
-  allowedHeaders: ["Content-Type"],
-  maxAge: 600,
-});
+// CORS for the API only, restricted to known origins plus the origin this
+// server is itself served from (a single-process deploy is same-origin).
+// Written by hand so it can see the request host: the `cors` package cannot,
+// and that is exactly what broke the production build's own stylesheet.
+export function corsMiddleware(req, res, next) {
+  const origin = req.get("origin");
+
+  // No Origin header: curl, a server-side call, or a same-origin GET.
+  if (!origin) return next();
+
+  const selfOrigin = req.protocol + "://" + req.get("host");
+  const allowed = origin === selfOrigin || config.allowedOrigins.includes(origin);
+
+  if (!allowed) {
+    res.status(403).json({
+      error: {
+        code: "ORIGIN_NOT_ALLOWED",
+        message: "Origin not allowed: " + origin + ". Add it to ALLOWED_ORIGINS to permit it.",
+      },
+    });
+    return;
+  }
+
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "600");
+
+  if (req.method === "OPTIONS") {
+    res.status(204).end();
+    return;
+  }
+
+  next();
+}
 
 // Conservative security headers. No extra dependency needed.
 export function securityHeaders(req, res, next) {

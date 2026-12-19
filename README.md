@@ -142,13 +142,18 @@ REVANTH-ONE/
       services/               api.js, speech.js, storage.js
       styles/global.css       the whole theme
   server/
-    index.js                  Express app entry
-    config.js                 ports, limits, Ollama URL — all env-overridable
-    middleware/               security.js, errorHandler.js
+    index.js                  Express entry; also serves the built client in production
+    config.js                 ports, limits, auth token, Ollama URL — all env-overridable
+    middleware/               security.js, auth.js, errorHandler.js
     routes/                   health.js, chat.js
     services/                 modelAdapter.js, mockModel.js
+  scripts/smoke-test.mjs      checks a running deployment end to end
   docs/PHASE1.md              architecture, test log, next steps
-  start-revanth-one.bat            opens both terminals
+  docs/DEPLOY.md              Render, Docker, VPS, environment, security checklist
+  Dockerfile                  single image, single port
+  render.yaml                 free-tier blueprint
+  .github/workflows/ci.yml    build + smoke test on every push
+  start-revanth-one.bat       opens both terminals on Windows
   package.json                convenience scripts
 ```
 
@@ -169,12 +174,15 @@ Limits: 20 messages per request, 4000 characters per message, 30 chat requests p
 
 ## Configuration
 
-All optional, set as environment variables before `npm run dev:server`:
+All optional, set as environment variables before `npm run dev:server`.
+`.env.example` lists every one.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `5050` | Backend port |
-| `HOST` | `127.0.0.1` | Bind address — loopback only by default |
+| `HOST` | `127.0.0.1` | Bind address — loopback by default, `0.0.0.0` in a container |
+| `NODE_ENV` | `development` | `production` enables `trust proxy` and static client serving |
+| `AUTH_TOKEN` | empty | Shared secret for the API. **Required on any public deploy** |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
 | `REVANTH_MODEL` | `qwen2.5:0.5b` | Model name |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | CORS allow list |
@@ -182,12 +190,41 @@ All optional, set as environment variables before `npm run dev:server`:
 
 ---
 
+## Deploy
+
+One process serves the API and the built client, so a deploy is a single service.
+
+```bat
+npm run install:all
+npm run build
+npm start
+```
+
+Then open <http://localhost:5050> — the production build, no Vite needed.
+
+- **Render (free)** — push, then New → Blueprint. `render.yaml` fills everything in.
+- **Docker** — `npm run docker:build` then `npm run docker:run`.
+- **Any Node host** — build `npm run install:all && npm run build`, start `npm start`,
+  set `HOST=0.0.0.0` and `AUTH_TOKEN`.
+
+Check a deploy with:
+
+```bat
+node scripts/smoke-test.mjs https://your-app.onrender.com your-access-token
+```
+
+Full steps, the free-tier memory reality and the security checklist: **`docs/DEPLOY.md`**.
+
+---
+
 ## Security notes
 
 - The backend binds to `127.0.0.1`, so it is not reachable from your network.
-- CORS is restricted to the two local dev origins; other origins get a 403.
+- CORS is restricted to the origins in `ALLOWED_ORIGINS`; others get a 403.
 - Every request body is validated; bad input returns a 400 with a readable reason.
 - Rate limits: 30 chat requests and 120 API requests per minute.
+- Optional `AUTH_TOKEN`: when set, `/api/chat` needs a Bearer token and the health
+  endpoint stops showing system details to strangers.
 - No secrets in the code, no `.env` committed, no shell execution, no file access.
 - Speech recognition in Chrome and Edge sends audio to Google's servers. That is a browser
   behaviour, not something REVANTH ONE controls — use typing if that matters to you.
