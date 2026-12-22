@@ -15,6 +15,9 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
+      # Render terminates TLS and forwards the real client IP in a header.
+      - key: TRUST_PROXY
+        value: "1"
       - key: ALLOWED_ORIGINS
         sync: false
       - key: AUTH_TOKEN

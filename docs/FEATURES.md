@@ -3,7 +3,7 @@
 Everything the application actually does, with its limits. Anything not on this page does
 not exist yet — the roadmap at the end lists what is coming and in which phase.
 
-Version: **0.3.0** · Phase: **1**
+Version: **0.3.1** · Phase: **1**
 
 ---
 
@@ -210,7 +210,11 @@ Error shape: `{ "error": { "code": "INVALID_REQUEST", "message": "…", "details
 | CORS | API only; the server's own origin plus `ALLOWED_ORIGINS`; others get `403` |
 | Access token | Optional Bearer token; compared in constant time |
 | Health exposure | System details hidden from unauthenticated callers once a token is set |
-| Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store` on API responses |
+| Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cache-Control: no-store`, and a Content-Security-Policy for the served app |
+| Host header | A `Host` that is not loopback (or in `ALLOWED_HOSTS`) gets `421`, blocking DNS rebinding |
+| Startup guard | A production build on a non-loopback interface without `AUTH_TOKEN` refuses to start |
+| Timeouts | 15 s for headers, 30 s per request, 5 s keep-alive |
+| Model response | Read through a 1 MB cap; larger responses abort and fall back to mock |
 | Shell / files | The server never executes commands or reads arbitrary files |
 | Secrets | None in source; `.env` is git-ignored; `.env.example` holds placeholders |
 | Config file | `server/config.js` reads `.env` itself (no dependency) and never overrides a variable already set in the real environment |

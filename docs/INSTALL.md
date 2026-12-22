@@ -181,6 +181,10 @@ npm start
 
 Then paste the token into Settings → **Access token**. Without it, chat returns `401`.
 
+If you deploy behind a proxy (Render, Fly, nginx), also set `TRUST_PROXY=1` so the rate
+limiter sees the real client IP. Do **not** set it on a server that is exposed directly — it
+would let a client spoof its address.
+
 Rather than typing variables every time, copy `.env.example` to `.env` and edit it — the
 server reads `.env` on start and prints which file it loaded (`env file: …`). A variable set
 in the real environment wins over the file.
@@ -243,6 +247,8 @@ server, `dist/` and production dependencies. Ollama is **not** inside the image;
 | `401 UNAUTHORIZED` | Server has `AUTH_TOKEN`, app has none | Paste the token in Settings → Access token |
 | `403 ORIGIN_NOT_ALLOWED` | Page served from an origin not in the list | Add that origin to `ALLOWED_ORIGINS` and restart |
 | `429 RATE_LIMITED` | More than 30 chat calls a minute | Wait a minute |
+| `421 HOST_NOT_ALLOWED` | The `Host` header is not a name the server answers to | Use `localhost` / `127.0.0.1`, or add the name to `ALLOWED_HOSTS` |
+| `[fatal] Refusing to start` | Production build on a public interface without a token | Set `AUTH_TOKEN`, or bind `HOST=127.0.0.1` |
 | Blank page after `npm run build` | Stale cache | Hard reload (Ctrl+Shift+R); check the build stamp in the footer |
 | `env file: none` in the banner | No `.env` in the project root | Copy `.env.example` to `.env`, or ignore it — defaults are fine locally |
 | `npm ci` fails in CI | Lockfile out of step with `package.json` | Run `npm install` in that package and commit the lockfile |

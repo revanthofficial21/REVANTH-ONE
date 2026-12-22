@@ -6,15 +6,21 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The workflow only reads the repo. Without this block the token gets the
+# repository default, which can be read/write.
+permissions:
+  contents: read
+
 jobs:
   build-and-smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v4
+      # Pinned to a commit, not a moving tag.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: npm
@@ -45,8 +51,22 @@ jobs:
           cat server.log
           exit 1
 
-      - name: Smoke test the API
+      - name: Smoke test the API (functional + security checks)
         run: node scripts/smoke-test.mjs http://127.0.0.1:5050
+
+      - name: Production start guard must refuse an open deployment
+        run: |
+          NODE_ENV=production HOST=0.0.0.0 PORT=5051 node server/index.js > guard.log 2>&1 &
+          GUARD_PID=$!
+          sleep 3
+          if kill -0 "$GUARD_PID" 2>/dev/null; then
+            echo "FAIL: the server started on 0.0.0.0 without AUTH_TOKEN"
+            kill "$GUARD_PID" || true
+            cat guard.log
+            exit 1
+          fi
+          echo "PASS: refused to start an unauthenticated public deployment"
+          cat guard.log
 
       - name: Show server log
         if: always()

@@ -161,6 +161,12 @@ export default function Settings({ settings, onChange, health, onRefresh }) {
           Speech input: {speechSupport.recognition ? "available in this browser" : "not available here"}.
           Speech output: {speechSupport.synthesis ? "available" : "not available"}.
         </p>
+
+        <p className="hint">
+          <strong>Privacy:</strong> browser speech recognition is not offline. Chrome and Edge
+          send the audio of what you say to their own speech service. This app stores nothing
+          and keeps no copy, but the audio does leave this machine. Typing avoids it entirely.
+        </p>
       </section>
 
       <section className="card">

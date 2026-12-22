@@ -8,12 +8,38 @@ import { mockReply } from "./mockModel.js";
 let cache = { at: 0, status: null };
 const CACHE_MS = 15000;
 
+// A reply is text; anything past this is a broken or hostile endpoint, not a
+// model answer. Without a cap, res.text() would happily buffer gigabytes.
+const MAX_RESPONSE_BYTES = 1024 * 1024;
+
+async function readCapped(res, limit) {
+  if (!res.body) return "";
+
+  const reader = res.body.getReader();
+  const chunks = [];
+  let received = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    received += value.byteLength;
+    if (received > limit) {
+      await reader.cancel().catch(() => {});
+      throw new Error("Response larger than " + limit + " bytes");
+    }
+    chunks.push(Buffer.from(value));
+  }
+
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 async function fetchJson(url, options = {}, timeoutMs = 1500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
-    const body = await res.text();
+    const body = await readCapped(res, MAX_RESPONSE_BYTES);
     if (!res.ok) {
       throw new Error("HTTP " + res.status + " " + body.slice(0, 160));
     }

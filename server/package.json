@@ -1,6 +1,6 @@
 {
   "name": "revanth-one-server",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "REVANTH ONE backend: health, chat, model adapter",

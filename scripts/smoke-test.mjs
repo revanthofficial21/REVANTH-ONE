@@ -6,6 +6,8 @@
 //
 // Exits 0 when every check passes, 1 otherwise.
 
+import http from "node:http";
+
 const base = (process.argv[2] || "http://127.0.0.1:5050").replace(/\/+$/, "");
 const token = process.argv[3] || process.env.AUTH_TOKEN || "";
 
@@ -36,6 +38,27 @@ async function call(path, options = {}) {
     body = { raw: text.slice(0, 200) };
   }
   return { status: res.status, body };
+}
+
+function rawStatus(url, hostHeader) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const req = http.request(
+      {
+        hostname: u.hostname.replace(/^\[|\]$/g, ""),
+        port: u.port || 80,
+        path: u.pathname + u.search,
+        method: "GET",
+        headers: { Host: hostHeader },
+      },
+      (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode));
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 async function main() {
@@ -83,6 +106,36 @@ async function main() {
       body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
     });
     check("chat without the token is rejected with 401", noToken.status === 401, "status " + noToken.status);
+  }
+
+  // ---- security checks ----
+  const oversized = await call("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "A".repeat(100000) }] }),
+  });
+  check("an oversized body is refused with 413", oversized.status === 413, "status " + oversized.status);
+
+  const malformed = await fetch(base + "/api/chat", {
+    method: "POST",
+    headers: { ...headers(), "Content-Type": "application/json" },
+    body: '{"messages": [',
+  });
+  check("malformed JSON is refused with 400", malformed.status === 400, "status " + malformed.status);
+
+  const foreign = await fetch(base + "/api/health", { headers: { Origin: "http://evil.example" } });
+  check("a foreign browser origin is refused with 403", foreign.status === 403, "status " + foreign.status);
+
+  const wrongMethod = await call("/api/chat", { method: "PUT" });
+  check("an unsupported method is refused", wrongMethod.status === 404 || wrongMethod.status === 405, "status " + wrongMethod.status);
+
+  // The Host check only applies to a loopback-bound server. fetch() cannot set
+  // Host, so this one goes through node:http.
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(base).hostname)) {
+    const status = await rawStatus(base + "/api/health", "evil.example");
+    check("a spoofed Host header is refused with 421", status === 421, "status " + status);
+  } else {
+    console.log("  SKIP  spoofed Host header (server is not loopback-bound)");
   }
 
   const page = await fetch(base + "/");

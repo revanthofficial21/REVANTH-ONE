@@ -4,9 +4,10 @@
 your own machine, with no account and no cloud API.
 
 [![CI](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml/badge.svg)](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-0.3.0-ff2f45)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.3.1-ff2f45)](CHANGELOG.md)
 [![node](https://img.shields.io/badge/node-%E2%89%A518.11-informational)](https://nodejs.org)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![security](https://img.shields.io/badge/security-policy-ff2f45)](SECURITY.md)
 
 ![Dashboard](docs/screenshots/dashboard-desktop.png)
 
@@ -119,6 +120,9 @@ Everything is optional and set through environment variables — `.env.example` 
 | `HOST` | `127.0.0.1` | Bind address; use `0.0.0.0` in a container |
 | `NODE_ENV` | `development` | `production` enables `trust proxy` and static client serving |
 | `AUTH_TOKEN` | empty | Shared secret; when set, chat needs `Authorization: Bearer …` |
+| `TRUST_PROXY` | `0` | `1` only when a proxy you control is in front; otherwise IP headers are spoofable |
+| `ALLOWED_HOSTS` | loopback names | Extra `Host` names to answer to |
+| `ALLOW_INSECURE` | `0` | Overrides the startup guard. Do not set it on a reachable machine |
 | `ALLOWED_ORIGINS` | local dev origins | Comma-separated CORS allow list |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
 | `REVANTH_MODEL` | `qwen2.5:0.5b` | Model name |
@@ -147,13 +151,25 @@ stays in mock mode. Real answers need Ollama on your own machine.
 ## Security
 
 - Binds to loopback by default; not reachable from your network
+- **Refuses to start** as a production build on a public interface without `AUTH_TOKEN`
+- `Host` allow-list, so a rebinding page cannot talk to your local API (`421`)
 - CORS restricted to `ALLOWED_ORIGINS` plus the server's own origin; anything else gets `403`
 - Every request body validated; invalid input is rejected, never silently coerced
-- Rate limits on chat and on the whole API
-- Optional `AUTH_TOKEN`; when set, health stops exposing system details to strangers
+- 64 kB body cap, two rate limits, 15 s header and 30 s request timeouts
+- Optional `AUTH_TOKEN`, compared in constant time; when set, health stops exposing system
+  details to strangers
+- Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy`, HSTS over HTTPS
+- Model replies are rendered as React elements, never HTML; model responses are read through
+  a 1 MB cap with a hard timeout
 - No secrets in the source, `.env` git-ignored, no shell execution, no file-system access
 - Speech recognition sends audio to the browser vendor (Chrome/Edge). That is the browser,
-  not this app — typing avoids it
+  not this app — typing avoids it, and the app says so in Settings
+
+The full audit — findings, evidence, what was fixed, what is still open — is in
+**[docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md)**. Report a problem via
+[SECURITY.md](SECURITY.md). What is stored and what leaves your machine:
+[PRIVACY.md](PRIVACY.md).
 
 No account system exists yet. `AUTH_TOKEN` is one shared secret: right for one person, not
 for several users.
@@ -213,6 +229,9 @@ REVANTH-ONE/
 | [docs/DEPLOY.md](docs/DEPLOY.md) | Render, Docker, VPS, environment, security checklist |
 | [docs/PHASE1.md](docs/PHASE1.md) | Hardware analysis, test log, verification checklist, phase 2 plan |
 | [docs/COMMERCIAL.md](docs/COMMERCIAL.md) | What a sellable version would need, packaging and licensing options |
+| [SECURITY.md](SECURITY.md) | Vulnerability reporting, scope, what is promised |
+| [PRIVACY.md](PRIVACY.md) | Exactly what is stored, what leaves the machine, your controls |
+| [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md) | The audit: findings, evidence, fixes, remaining risks |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
 ---

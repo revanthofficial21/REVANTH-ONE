@@ -49,8 +49,14 @@ function splitOrigins(raw) {
     .filter(Boolean);
 }
 
+const LOOPBACK = ["127.0.0.1", "::1", "localhost", "0:0:0:0:0:0:0:1"];
+
+export function isLoopbackHost(host) {
+  return LOOPBACK.includes(String(host || "").toLowerCase());
+}
+
 const config = {
-  version: "0.3.0",
+  version: "0.3.1",
   phase: 1,
   port: Number(process.env.PORT) || 5050,
   // Loopback by default. A host like Render needs HOST=0.0.0.0.
@@ -59,6 +65,18 @@ const config = {
 
   // Shared secret for the API. Empty means "local only, no token".
   authToken: process.env.AUTH_TOKEN || "",
+
+  // Trust X-Forwarded-For only when a reverse proxy you control is in front.
+  // Trusting it unconditionally would let a direct client spoof its IP and
+  // walk around the rate limits.
+  trustProxy: process.env.TRUST_PROXY === "1",
+
+  // Extra host names to answer to, beyond loopback. Needed when the server is
+  // reached through a proxy that forwards a public name.
+  allowedHosts: splitOrigins(process.env.ALLOWED_HOSTS || ""),
+
+  // Escape hatch for the "no token on a public interface" startup guard.
+  allowInsecure: process.env.ALLOW_INSECURE === "1",
 
   // Only these browser origins may call the API.
   allowedOrigins: splitOrigins(
@@ -80,5 +98,8 @@ const config = {
     rateLimitMax: 30,
   },
 };
+
+// Computed once so middleware does not re-parse it per request.
+config.bindsLoopback = isLoopbackHost(config.host);
 
 export default config;
