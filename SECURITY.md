@@ -9,7 +9,8 @@ Please **do not open a public issue** for a security problem.
 
 - Preferred: GitHub's private reporting —
   [Security → Report a vulnerability](https://github.com/revanthofficial21/REVANTH-ONE/security/advisories/new)
-- Or email **revanthofficial21@gmail.com** with `REVANTH ONE security` in the subject.
+- If you cannot use that form, open a normal issue that says only "security report, please
+  contact me" and nothing else — no details, no proof of concept.
 
 Include what you can:
 

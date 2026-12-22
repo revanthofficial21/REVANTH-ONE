@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ChatInput from "../components/ChatInput.jsx";
 import ChatMessage from "../components/ChatMessage.jsx";
 import StatusPill from "../components/StatusPill.jsx";
-import { sendChat } from "../services/api.js";
+import { sendChat, streamChat } from "../services/api.js";
 import { loadJSON, removeKey, saveJSON } from "../services/storage.js";
 import { sanitizeMessages } from "../config/defaults.js";
 import { speak, stopSpeaking } from "../services/speech.js";
@@ -18,11 +18,16 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
   const [messages, setMessages] = useState(() => sanitizeMessages(loadJSON("conversation", [])));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const listRef = useRef(null);
+  const abortRef = useRef(null);
 
+  // Persist only settled messages: writing on every streamed token would hammer
+  // localStorage on a small machine.
   useEffect(() => {
+    if (messages.some((m) => m.streaming)) return;
     saveJSON("conversation", messages.slice(-MAX_KEPT));
   }, [messages]);
 
@@ -39,54 +44,129 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
   }, [prefill]);
 
   useEffect(() => {
-    return () => stopSpeaking();
+    return () => {
+      stopSpeaking();
+      if (abortRef.current) abortRef.current.abort();
+    };
   }, []);
+
+  function patchMessage(id, patch) {
+    setMessages((current) => current.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  }
+
+  function appendToMessage(id, text) {
+    setMessages((current) =>
+      current.map((m) => (m.id === id ? { ...m, content: m.content + text } : m))
+    );
+  }
+
+  function stop() {
+    if (abortRef.current) abortRef.current.abort();
+  }
 
   async function send(text) {
     const content = String(text || "").trim();
     if (!content || busy) return;
 
     const userMessage = { id: newId(), role: "user", content, at: Date.now() };
-    const next = [...messages, userMessage];
+    const replyId = newId();
 
-    setMessages(next);
+    setMessages((current) => [
+      ...current,
+      userMessage,
+      { id: replyId, role: "assistant", content: "", at: Date.now(), streaming: true },
+    ]);
     setInput("");
     setError("");
     setNotice("");
     setBusy(true);
+    setStreaming(true);
+
+    const payload = [...messages, userMessage]
+      .slice(-20)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    let received = "";
+    let settled = false;
 
     try {
-      const payload = next.slice(-20).map((m) => ({ role: m.role, content: m.content }));
-      const data = await sendChat(payload);
-
-      setMessages((current) => [
-        ...current,
-        {
-          id: newId(),
-          role: "assistant",
-          content: data.reply,
-          at: Date.now(),
-          mode: data.mode,
-          model: data.model,
-          latencyMs: data.latencyMs,
+      await streamChat(payload, {
+        signal: controller.signal,
+        onMeta: (meta) => patchMessage(replyId, { mode: meta.mode, model: meta.model }),
+        onDelta: (chunk) => {
+          received += chunk;
+          appendToMessage(replyId, chunk);
         },
-      ]);
+        onDone: (data) => {
+          settled = true;
+          patchMessage(replyId, {
+            streaming: false,
+            mode: data.mode || undefined,
+            model: data.model || undefined,
+            latencyMs: data.latencyMs,
+          });
 
-      if (data.warning) setNotice(data.warning);
+          if (data.cancelled) {
+            if (!received) {
+              setMessages((current) => current.filter((m) => m.id !== replyId));
+            } else {
+              setNotice("Reply stopped.");
+            }
+          } else if (data.warning) {
+            setNotice(data.warning);
+          }
 
-      if (settings.autoSpeak) {
-        speak(data.reply, {
-          lang: settings.lang,
-          rate: settings.rate,
-          onEnd: (err) => {
-            if (err) setError(err.message);
-          },
-        });
-      }
+          if (settings.autoSpeak && received) {
+            speak(received, {
+              lang: settings.lang,
+              rate: settings.rate,
+              onEnd: (err) => {
+                if (err) setError(err.message);
+              },
+            });
+          }
+        },
+        onError: (err) => {
+          settled = true;
+          patchMessage(replyId, { streaming: false });
+          if (!received) setMessages((current) => current.filter((m) => m.id !== replyId));
+          setError(err.message);
+        },
+      });
     } catch (err) {
-      setError(err.message);
+      // A server without the streaming route still answers the old way.
+      if (err.status === 404 || err.status === 405) {
+        try {
+          const data = await sendChat(payload);
+          patchMessage(replyId, {
+            streaming: false,
+            content: data.reply,
+            mode: data.mode,
+            model: data.model,
+            latencyMs: data.latencyMs,
+          });
+          if (data.warning) setNotice(data.warning);
+          settled = true;
+        } catch (fallbackErr) {
+          setMessages((current) => current.filter((m) => m.id !== replyId));
+          setError(fallbackErr.message);
+          settled = true;
+        }
+      } else {
+        setMessages((current) => current.filter((m) => m.id !== replyId));
+        setError(err.message);
+        settled = true;
+      }
     } finally {
+      abortRef.current = null;
       setBusy(false);
+      setStreaming(false);
+      if (!settled) {
+        patchMessage(replyId, { streaming: false });
+      }
     }
   }
 
@@ -94,6 +174,7 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
     if (messages.length && !window.confirm("Delete this conversation from this browser?")) {
       return;
     }
+    if (abortRef.current) abortRef.current.abort();
     setMessages([]);
     removeKey("conversation");
     setError("");
@@ -130,17 +211,22 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
             <div className="empty-orb" aria-hidden="true" />
             <h3>Start a conversation</h3>
             <p>
-              Type below, or press Speak and talk. In mock mode REVANTH ONE only follows fixed rules — connect
-              Ollama in Settings for real answers.
+              Type below, or press Speak and talk. In mock mode REVANTH ONE only follows fixed rules —
+              connect Ollama in Settings for real answers.
             </p>
           </div>
         )}
 
         {messages.map((message) => (
-          <ChatMessage key={message.id} message={message} settings={settings} onError={(e) => setError(e.message)} />
+          <ChatMessage
+            key={message.id}
+            message={message}
+            settings={settings}
+            onError={(e) => setError(e.message)}
+          />
         ))}
 
-        {busy && (
+        {busy && !streaming && (
           <div className="msg msg-assistant">
             <div className="msg-head">
               <span className="msg-role">REVANTH ONE</span>
@@ -178,6 +264,8 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
         onChange={setInput}
         onSend={() => send(input)}
         busy={busy}
+        streaming={streaming}
+        onStop={stop}
         lang={settings.lang}
         onError={(e) => setError(e.message)}
         autoFocus

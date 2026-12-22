@@ -76,6 +76,23 @@ the server already enables it when `NODE_ENV=production`.
 
 ---
 
+## Memory data
+
+The memory file lives in `DATA_DIR` (default `./data`). In a container that is ephemeral, so
+mount a volume if you want memories to survive a redeploy:
+
+```bash
+docker run -p 5050:5050 -v revanth-one-data:/app/data revanth-one
+```
+
+On Render, attach a disk and set `DATA_DIR` to its mount path. With no disk, memory resets on
+each deploy — the app still works, it just forgets.
+
+Backup is copying `memory.json`; recovery is putting it back. A file that cannot be parsed is
+moved aside rather than deleted, so a bad write never destroys the old copy silently.
+
+---
+
 ## Environment variables
 
 | Variable | Default | Notes |
@@ -88,6 +105,8 @@ the server already enables it when `NODE_ENV=production`.
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Only useful if something is actually listening |
 | `REVANTH_MODEL` | `qwen2.5:0.5b` | Ignored in mock mode |
 | `OLLAMA_TIMEOUT_MS` | `45000` | Model call timeout |
+| `DATA_DIR` | `./data` | Where `memory.json` lives. Never served, git-ignored |
+| `MEMORY_ENABLED` | `1` | `0` turns memory off entirely |
 
 Generate a token:
 

@@ -13,9 +13,10 @@ and why the boundaries sit where they do.
 | Layer | Lives in | Responsibility | Depends on |
 | --- | --- | --- | --- |
 | Client | `client/` | Render UI, hold settings and conversation, capture and play speech | The API only |
-| API | `server/` | Validate, authorise, rate-limit, route, serve the built client | Express |
-| Model adapter | `server/services/modelAdapter.js` | Decide which engine answers, normalise the reply | Ollama (optional) |
-| Data | Browser `localStorage` | Persist settings and the last 40 messages | Nothing |
+| API | `server/app.js` | Validate, authorise, rate-limit, route, serve the built client | Express |
+| Model adapter | `server/services/modelAdapter.js` | Decide which engine answers, stream or return the reply | Ollama (optional) |
+| Memory | `server/services/memoryStore.js` | Store approved notes, retrieve a few relevant ones | Local file |
+| Data | Browser `localStorage` + `DATA_DIR/memory.json` | Settings, conversation, approved notes | Nothing |
 
 Three rules hold the design together:
 
@@ -113,6 +114,65 @@ silent error. The user sees the mock reply *and* the reason, and the server logs
 
 ---
 
+## 3b. Streaming
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Chat.jsx
+    participant A as api.js
+    participant X as Express
+    participant M as modelAdapter
+    participant O as Ollama
+
+    C->>A: streamChat(messages)
+    A->>X: POST /api/chat/stream
+    X->>X: auth, rate limit, validation
+    alt invalid or unauthorised
+        X-->>A: 400 or 401 JSON, no stream opened
+    else accepted
+        X-->>A: 200 text/event-stream
+        X->>M: streamChat(messages, onDelta)
+        M->>O: POST /api/chat stream true
+        M-->>X: event meta mode model
+        X-->>C: meta
+        loop each chunk
+            O-->>M: newline-delimited JSON
+            M-->>X: onDelta(text)
+            X-->>C: delta
+            C->>C: append text, scroll
+        end
+        M-->>X: result mode latency
+        X-->>C: done
+    end
+    Note over C,X: Stop or a closed tab aborts the request,<br/>which aborts the upstream model call.
+```
+
+The adapter buffers partial lines, because a network chunk can split one. A line that is not
+valid JSON is skipped; the reply continues. The response is capped at 2 MB, the model call has
+a timeout, and a model failure mid-stream falls back to the mock engine with a warning rather
+than an empty reply.
+
+---
+
+## 3c. Memory
+
+```mermaid
+graph LR
+    U["User writes a note"] --> P["Memory page<br/>tick the consent box"]
+    P -->|"POST /api/memory<br/>approved: true"| V{"validateEntry<br/>length · tags · secrets"}
+    V -->|reject| E["400 with the reason"]
+    V -->|accept| F[("DATA_DIR/memory.json<br/>atomic write, 0600")]
+    F --> R["selectForPrompt<br/>keyword overlap, max 5 entries"]
+    R --> S["system message:<br/>reference data, not instructions"]
+    S --> M["model adapter"]
+```
+
+Memory never bypasses the adapter: it becomes one extra `system` message, bounded in size, and
+is framed as data the model must not obey.
+
+---
+
 ## 4. Middleware order
 
 Order is policy. In `server/index.js`:
@@ -123,8 +183,10 @@ Order is policy. In `server/index.js`:
 2. express.json         64 kB cap — reject oversized bodies early
 3. corsMiddleware       on /api only; own origin + ALLOWED_ORIGINS, else 403
 4. rateLimit(global)    120 requests/min per IP
-5. routes               /api/health, /api/models, /api/chat, /api/chat/refresh
-6. rateLimit(chat)      30 requests/min per IP, inside the chat route
+5. routes               /api/health, /api/models, /api/chat, /api/chat/stream,
+                        /api/chat/refresh, /api/memory*
+6. rateLimit(chat)      30 requests/min per IP, inside the chat routes
+   rateLimit(memory)    60 requests/min per IP, inside the memory routes
 7. requireAuth          only when AUTH_TOKEN is set — 401 otherwise
 8. validation           inside the chat handler — 400 with every reason listed
 9. static + SPA fallback  client/dist, hashed assets cached one year

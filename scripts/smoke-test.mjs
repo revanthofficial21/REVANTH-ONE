@@ -108,6 +108,38 @@ async function main() {
     check("chat without the token is rejected with 401", noToken.status === 401, "status " + noToken.status);
   }
 
+  const streamRes = await call("/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
+  });
+  // call() parses JSON, so read the raw body with fetch for the SSE check.
+  const rawStream = await fetch(base + "/api/chat/stream", {
+    method: "POST",
+    headers: { ...headers(), "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
+  });
+  const sse = await rawStream.text();
+  const hasMeta = /event: meta/.test(sse);
+  const hasDelta = /event: delta/.test(sse);
+  const hasDone = /event: done/.test(sse);
+  check("POST /api/chat/stream streams meta, deltas and done", hasMeta && hasDelta && hasDone,
+    "meta=" + hasMeta + " delta=" + hasDelta + " done=" + hasDone);
+  check("the stream is sent as text/event-stream",
+    /text\/event-stream/.test(rawStream.headers.get("content-type") || ""),
+    String(rawStream.headers.get("content-type")));
+
+  const memoryConsent = await call("/api/memory", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: "smoke test should not be stored" }),
+  });
+  check("memory refuses a write without approval", memoryConsent.status === 400 || memoryConsent.status === 403,
+    "status " + memoryConsent.status);
+
+  const memoryList = await call("/api/memory");
+  check("memory list answers", memoryList.status === 200, "status " + memoryList.status);
+
   // ---- security checks ----
   const oversized = await call("/api/chat", {
     method: "POST",

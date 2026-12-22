@@ -41,7 +41,7 @@ export default function ChatMessage({ message, settings, onError }) {
   }
 
   return (
-    <article className={"msg " + (isUser ? "msg-user" : "msg-assistant")}>
+    <article className={"msg " + (isUser ? "msg-user" : "msg-assistant") + (message.streaming ? " streaming" : "")}>
       <div className="msg-head">
         <span className="msg-role">{isUser ? "You" : "REVANTH ONE"}</span>
         {!isUser && message.mode && (

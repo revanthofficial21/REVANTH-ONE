@@ -10,11 +10,16 @@ audio to your browser's own speech service — explained below.
 | --- | --- | --- |
 | Settings (API base, token, language, speech rate) | `localStorage` in your browser, prefix `revanth-one.` | You delete it, or clear browser data |
 | Conversation | `localStorage`, last 40 messages | Same. Settings → **Delete conversation** |
+| Memory entries you approve | `DATA_DIR/memory.json` (default `./data/`) | You delete them in the Memory page, or delete the file |
 | Nothing else | — | — |
 
-There is **no server-side database** in this version. The backend holds no conversation
-state: it receives messages, answers, and forgets them. Restart the server and nothing is
-carried over.
+The backend holds no conversation state: it receives messages, answers, and forgets them.
+Restart the server and the chat is gone from memory. The **only** thing written to disk is the
+memory file, and only when you approve an entry.
+
+The memory file is plain JSON with owner-only permissions on Unix — it is **not encrypted**.
+Anyone with access to your user account can read it. Keep secrets out of it; the app refuses
+obvious credential patterns, but that is a guard, not a guarantee.
 
 ## What leaves your machine
 
@@ -74,5 +79,6 @@ If a future phase adds storage, sync or a hosted component, this file and
 
 ## Contact
 
-Privacy questions: **revanthofficial21@gmail.com**. Security issues: see
-[SECURITY.md](SECURITY.md).
+Privacy questions and security reports both go through the GitHub repository: see
+[SECURITY.md](SECURITY.md) for the reporting route. No email address is published here on
+purpose.

@@ -6,6 +6,8 @@ export default function ChatInput({
   onChange,
   onSend,
   busy,
+  streaming = false,
+  onStop,
   lang,
   onError,
   autoFocus = false,
@@ -59,14 +61,20 @@ export default function ChatInput({
 
         {remaining < 400 && <span className="composer-count">{remaining}</span>}
 
-        <button
-          type="button"
-          className="send-btn"
-          onClick={onSend}
-          disabled={busy || !value.trim()}
-        >
-          {busy ? "Thinking…" : "Send"}
-        </button>
+        {streaming ? (
+          <button type="button" className="stop-btn" onClick={onStop} aria-label="Stop generating">
+            Stop
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="send-btn"
+            onClick={onSend}
+            disabled={busy || !value.trim()}
+          >
+            {busy ? "Thinking…" : "Send"}
+          </button>
+        )}
       </div>
     </div>
   );

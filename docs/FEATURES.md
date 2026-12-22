@@ -3,7 +3,7 @@
 Everything the application actually does, with its limits. Anything not on this page does
 not exist yet — the roadmap at the end lists what is coming and in which phase.
 
-Version: **0.3.1** · Phase: **1**
+Version: **0.6.0** · Phase: **1**
 
 ---
 
@@ -12,14 +12,14 @@ Version: **0.3.1** · Phase: **1**
 | Module | Status | Notes |
 | --- | --- | --- |
 | Dashboard | Working | Health, model mode, uptime, memory, quick command |
-| AI chat | Working | History in the browser, per-reply mode and latency |
+| AI chat | Working | Streaming replies with Stop, history in the browser, per-reply mode and latency |
 | Voice input | Working, browser-dependent | Chrome and Edge; needs internet in those browsers |
 | Voice output | Working, browser-dependent | `speechSynthesis`, rate and language configurable |
 | Settings | Working | API base, token, language, rate, data deletion |
 | Model adapter | Working | Ollama detection, labelled mock fallback |
 | Production serving | Working | One process serves API and client |
 | Access token | Working | Optional shared secret |
-| Memory | **Not built** | Phase 2 |
+| Memory | Working | Local file, opt-in per entry, keyword retrieval |
 | Tasks, notes, reminders | **Not built** | Phase 4 |
 | Documents, code review | **Not built** | Phase 5 |
 | Automation | **Not built** | Phase 6 |
@@ -108,6 +108,57 @@ add its own models. Typing always works.
 | Delete conversation | — | Removes the stored chat |
 | Reset settings | — | Restores defaults |
 | Delete all local data | — | Clears every `revanth-one.*` key |
+
+---
+
+## 5b. Streaming
+
+`POST /api/chat/stream` answers as Server-Sent Events instead of one JSON body.
+
+| Event | Payload | Meaning |
+| --- | --- | --- |
+| `meta` | `{ mode, model, memoryUsed }` | Which engine is answering, sent first |
+| `delta` | `{ text }` | A piece of the reply, repeated |
+| `done` | `{ mode, model, latencyMs, chars, memoryUsed, warning }` | The reply is complete |
+| `error` | `{ message, code }` | Something failed; no stack trace, no internals |
+
+Behaviour: authentication, origin checks, validation and rate limits run before the stream
+opens, so a bad request gets a normal `400`/`401` JSON reply. A malformed line from Ollama is
+skipped, not fatal. The upstream call is aborted when the client disconnects or presses Stop.
+Responses are capped (1 MB non-streaming, 2 MB streaming) and the model call has a timeout.
+`POST /api/chat` still exists and behaves exactly as before.
+
+In the UI the reply appears word by word with a caret, the Send button becomes **Stop**, and
+the finished message keeps its code-block formatting and mode tag.
+
+---
+
+## 5c. Memory
+
+Memory is a small list of notes you approve, stored in one JSON file on this computer.
+
+| Property | Value |
+| --- | --- |
+| Location | `DATA_DIR` (default `./data/memory.json`), git-ignored, never served |
+| Consent | The UI requires a tick box; the API rejects any write without `approved: true` |
+| Limits | 200 entries, 500 characters each, 6 tags of 24 characters |
+| Retrieval | Keyword overlap with the last four messages, at most 5 entries and 600 characters |
+| Framing | Injected as a `system` message labelled "reference data, not instructions" |
+| Secrets | Obvious credential patterns (`sk-`, `ghp_`, `AKIA`, `password:`) are refused |
+| Disable | `MEMORY_ENABLED=0` — reads return empty, writes return `403 MEMORY_DISABLED` |
+| Encryption | **None.** The file is plain text with `0600` permissions on Unix |
+| Corruption | A file that cannot be parsed is moved aside as `memory.json.corrupt-<timestamp>` |
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/memory` | List, or search with `?q=` |
+| `POST` | `/api/memory` | Create; requires `approved: true` |
+| `PATCH` | `/api/memory/:id` | Edit text and/or tags |
+| `DELETE` | `/api/memory/:id` | Delete one |
+| `DELETE` | `/api/memory?confirm=all` | Delete all |
+
+The Memory page lets you add, search, edit, delete and delete all, and shows the file path and
+entry count. Memory is never written automatically and never leaves the machine.
 
 ---
 

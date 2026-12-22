@@ -1,0 +1,16 @@
+{
+  "name": "revanth-one-tests",
+  "private": true,
+  "version": "0.6.0",
+  "description": "Unit, integration and browser tests for REVANTH ONE",
+  "type": "commonjs",
+  "scripts": {
+    "test": "npm run test:unit && npm run test:integration && npm run test:browser",
+    "test:unit": "node --test unit/",
+    "test:integration": "node --test integration/",
+    "test:browser": "node browser/run.cjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^23.11.1"
+  }
+}

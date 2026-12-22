@@ -139,6 +139,18 @@ Walk these in order. If one fails, fix it before moving on.
 10. **Speak** transcribes one sentence (allow the microphone when asked).
 11. Settings → **Delete all local data** empties the chat after a reload.
 
+Run the automated suites (no model needed):
+
+```bash
+npm run test:unit          # 54 pure-function tests
+npm run test:integration   # 22 tests against the real app, fake Ollama
+npm run test:browser       # 17 checks in real Chromium
+```
+
+The browser suite needs a browser: `npm run install:all` installs Puppeteer with its own
+Chromium, or set `PUPPETEER_EXECUTABLE_PATH` to an existing Chrome. See
+[docs/TESTING.md](TESTING.md).
+
 Automated check against a running server:
 
 ```bash
@@ -247,6 +259,7 @@ server, `dist/` and production dependencies. Ollama is **not** inside the image;
 | `401 UNAUTHORIZED` | Server has `AUTH_TOKEN`, app has none | Paste the token in Settings → Access token |
 | `403 ORIGIN_NOT_ALLOWED` | Page served from an origin not in the list | Add that origin to `ALLOWED_ORIGINS` and restart |
 | `429 RATE_LIMITED` | More than 30 chat calls a minute | Wait a minute |
+| Memory page says "disabled on the server" | `MEMORY_ENABLED=0` | Remove it, or leave memory off deliberately |
 | `421 HOST_NOT_ALLOWED` | The `Host` header is not a name the server answers to | Use `localhost` / `127.0.0.1`, or add the name to `ALLOWED_HOSTS` |
 | `[fatal] Refusing to start` | Production build on a public interface without a token | Set `AUTH_TOKEN`, or bind `HOST=127.0.0.1` |
 | Blank page after `npm run build` | Stale cache | Hard reload (Ctrl+Shift+R); check the build stamp in the footer |

@@ -4,7 +4,7 @@ const NAV = [
   { id: "dashboard", label: "Dashboard", glyph: "◈", phase: 1 },
   { id: "chat", label: "AI Chat", glyph: "◇", phase: 1 },
   { id: "voice", label: "Voice", glyph: "◎", phase: 3 },
-  { id: "memory", label: "Memory", glyph: "▤", phase: 2 },
+  { id: "memory", label: "Memory", glyph: "▤", phase: 1 },
   { id: "tasks", label: "Tasks", glyph: "✓", phase: 4 },
   { id: "notes", label: "Notes", glyph: "▥", phase: 4 },
   { id: "reminders", label: "Reminders", glyph: "◷", phase: 4 },

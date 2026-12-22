@@ -6,8 +6,9 @@ import { fileURLToPath } from "node:url";
 // something has to read it — before this, those variables were silently ignored.
 // No dependency, no interpolation, and never overrides a variable that is
 // already set in the real environment.
+const here = path.dirname(fileURLToPath(import.meta.url));
+
 function loadEnvFile() {
-  const here = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [path.resolve(here, "..", ".env"), path.resolve(process.cwd(), ".env")];
 
   for (const file of candidates) {
@@ -56,7 +57,7 @@ export function isLoopbackHost(host) {
 }
 
 const config = {
-  version: "0.3.1",
+  version: "0.6.0",
   phase: 1,
   port: Number(process.env.PORT) || 5050,
   // Loopback by default. A host like Render needs HOST=0.0.0.0.
@@ -85,9 +86,23 @@ const config = {
 
   ollama: {
     url: (process.env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/+$/, ""),
+    // Only http(s) endpoints are allowed; anything else is rejected at startup
+    // so a typo cannot turn the adapter into a local file reader.
+    urlValid: /^https?:\/\/[^\s]+$/i.test(process.env.OLLAMA_URL || "http://127.0.0.1:11434"),
     model: process.env.REVANTH_MODEL || "qwen2.5:0.5b",
     timeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS) || 45000,
     probeTimeoutMs: 1500,
+  },
+
+  // Where local memory lives. Kept out of the repo and out of client/dist.
+  dataDir: process.env.DATA_DIR || path.resolve(here, "..", "data"),
+
+  memory: {
+    enabled: process.env.MEMORY_ENABLED !== "0",
+    maxEntries: 200,
+    maxEntryChars: 500,
+    promptMaxEntries: 5,
+    promptMaxChars: 600,
   },
 
   limits: {

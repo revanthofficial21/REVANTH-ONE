@@ -1,17 +1,21 @@
 {
   "name": "revanth-one",
-  "version": "0.3.1",
+  "version": "0.6.0",
   "private": true,
   "description": "REVANTH ONE - local-first personal AI assistant",
   "scripts": {
-    "install:all": "npm --prefix server install && npm --prefix client install",
+    "install:all": "npm --prefix server install && npm --prefix client install && npm --prefix tests install",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
     "start": "npm --prefix server start",
     "smoke": "node scripts/smoke-test.mjs",
+    "test": "npm run test:unit && npm run test:integration && npm run test:browser",
+    "test:unit": "node --test tests/unit/",
+    "test:integration": "node --test --test-timeout=30000 tests/integration/",
+    "test:browser": "node tests/browser/run.cjs",
     "docker:build": "docker build -t revanth-one .",
-    "docker:run": "docker run -p 5050:5050 revanth-one"
+    "docker:run": "docker run -p 5050:5050 -v revanth-one-data:/app/data revanth-one"
   },
   "engines": {
     "node": ">=18.11"

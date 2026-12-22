@@ -24,3 +24,6 @@ Thumbs.db
 # local data
 *.sqlite
 *.db
+data/
+*.corrupt-*
+tests/browser/artifacts/

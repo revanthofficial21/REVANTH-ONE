@@ -12,9 +12,9 @@ permissions:
   contents: read
 
 jobs:
-  build-and-smoke-test:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       # Pinned to a commit, not a moving tag.
@@ -27,6 +27,7 @@ jobs:
           cache-dependency-path: |
             server/package-lock.json
             client/package-lock.json
+            tests/package-lock.json
 
       - name: Install backend dependencies
         run: npm --prefix server ci
@@ -34,9 +35,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm --prefix client ci
 
+      - name: Install test dependencies (puppeteer brings its own Chromium)
+        run: npm --prefix tests ci
+
       - name: Build frontend
         run: npm --prefix client run build
 
+      # ---- unit tests: pure functions, no server, no browser ----
+      - name: Unit tests
+        run: node --test tests/unit/
+
+      # ---- integration tests: the real Express app on an ephemeral port ----
+      - name: Integration tests
+        run: node --test --test-timeout=30000 tests/integration/
+
+      # ---- API smoke test against a running server ----
       - name: Start backend
         run: |
           node server/index.js > server.log 2>&1 &
@@ -54,6 +67,10 @@ jobs:
       - name: Smoke test the API (functional + security checks)
         run: node scripts/smoke-test.mjs http://127.0.0.1:5050
 
+      # ---- browser tests: real Chromium against the production build ----
+      - name: Browser tests
+        run: node tests/browser/run.cjs
+
       - name: Production start guard must refuse an open deployment
         run: |
           NODE_ENV=production HOST=0.0.0.0 PORT=5051 node server/index.js > guard.log 2>&1 &
@@ -67,6 +84,15 @@ jobs:
           fi
           echo "PASS: refused to start an unauthenticated public deployment"
           cat guard.log
+
+      - name: Browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4
+        with:
+          name: browser-failure
+          path: tests/browser/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Show server log
         if: always()

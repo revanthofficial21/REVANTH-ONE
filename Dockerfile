@@ -28,6 +28,12 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/server ./server
 COPY --from=build /app/client/dist ./client/dist
 
+# Memory lives here. Mount a volume to keep it across containers:
+#   docker run -v revanth-one-data:/app/data ...
+RUN mkdir -p /app/data && chown node:node /app/data
+ENV DATA_DIR=/app/data
+VOLUME ["/app/data"]
+
 EXPOSE 5050
 
 # The server writes nothing, so it can also be run with --read-only.

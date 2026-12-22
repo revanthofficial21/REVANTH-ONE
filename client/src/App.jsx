@@ -5,12 +5,13 @@ import BuildStamp from "./components/BuildStamp.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Chat from "./pages/Chat.jsx";
 import Settings from "./pages/Settings.jsx";
+import Memory from "./pages/Memory.jsx";
 import { getHealth } from "./services/api.js";
 import { loadJSON, saveJSON } from "./services/storage.js";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "./config/defaults.js";
 
-const ROUTES = ["dashboard", "chat", "settings"];
-const PAGE_TITLES = { dashboard: "Dashboard", chat: "AI Chat", settings: "Settings" };
+const ROUTES = ["dashboard", "chat", "memory", "settings"];
+const PAGE_TITLES = { dashboard: "Dashboard", chat: "AI Chat", memory: "Memory", settings: "Settings" };
 
 function readRoute() {
   const raw = window.location.hash.replace(/^#\/?/, "");
@@ -142,6 +143,8 @@ export default function App() {
               onRefresh={() => checkHealth(true)}
             />
           )}
+
+          {route === "memory" && <Memory />}
 
           {route === "settings" && (
             <Settings

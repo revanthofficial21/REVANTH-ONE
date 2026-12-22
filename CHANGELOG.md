@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.6.0 — streaming, local memory and a real test suite
+
+This release covers what the roadmap listed as 0.4.0 (tests, reliability, security), 0.5.0
+(streaming) and 0.6.0 (memory).
+
+**Added — streaming**
+
+- `POST /api/chat/stream` answers as Server-Sent Events: `meta`, `delta`*, `done` | `error`.
+  `POST /api/chat` is unchanged, so nothing that worked before breaks.
+- The adapter streams Ollama's newline-delimited JSON, buffering partial lines and skipping a
+  malformed one instead of failing the whole reply. Mock mode streams deterministic chunks and
+  stays labelled `MOCK`.
+- The reply is aborted upstream when the client disconnects or presses Stop.
+- The UI renders text as it arrives with a caret, turns Send into **Stop**, and keeps code-block
+  formatting once the reply settles. A server without the streaming route falls back to the
+  old endpoint automatically.
+
+**Added — local memory**
+
+- Notes you approve are stored in `DATA_DIR/memory.json` (default `./data`, git-ignored, never
+  served). JSON with atomic writes, chosen over SQLite because it needs no native build and
+  cannot break `npm install` on Windows; the store interface is narrow enough to swap later.
+- Consent is enforced by the API: a write without `approved: true` returns `400
+  CONSENT_REQUIRED`. Obvious credential patterns are refused.
+- Retrieval is keyword overlap against the last four messages, capped at 5 entries and 600
+  characters, injected as a system message marked "reference data, not instructions".
+- New Memory page: add, search, edit, delete, delete all, plus the file path and entry count.
+- `MEMORY_ENABLED=0` disables memory; a corrupt file is moved aside, never deleted.
+
+**Added — tests**
+
+- 54 unit tests (`node:test`, no framework) over `validateBody`, `sanitizeSettings`,
+  `sanitizeMessages`, `splitSegments`, the SSE parser and the memory store.
+- 22 integration tests against the real Express app on an ephemeral port, with a fake Ollama
+  that speaks the real protocol — streaming, split lines, malformed lines, a 500 from the
+  model, auth, disabled memory.
+- 17 browser checks in real Chromium covering the twelve behaviours from the review plus
+  streaming, code blocks, memory consent and the mobile layout. A failed check fails CI and
+  writes a screenshot.
+- CI now runs install → build → unit → integration → smoke → browser → start-guard.
+
+**Fixed**
+
+- **The streaming response never ended.** The route listened on `req.on("close")`, which fires
+  when the request body has been read — every stream was marked abandoned and the browser hung
+  waiting for a response that never finished. It listens on the response now.
+- CORS allowed only `GET, POST`, so `PATCH` and `DELETE` on memory would have failed the
+  preflight. Both are allowed now.
+- `server/index.js` split into `app.js` (the app) and `index.js` (guards + listen), so tests can
+  bind an ephemeral port without side effects.
+
+**Security**
+
+- `OLLAMA_URL` must be an `http(s)` URL; the server refuses to start otherwise.
+- Memory routes require the access token when one is set, and have their own rate limit.
+- The memory file is written `0600` and lives outside `client/dist`.
+- Removed the personal email address from `SECURITY.md` and `PRIVACY.md`; reporting goes through
+  GitHub's private advisories.
+
 ## 0.3.1 — security hardening
 
 Findings, evidence and remaining risks: [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).

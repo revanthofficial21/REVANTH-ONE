@@ -1,10 +1,10 @@
 # REVANTH ONE
 
-**A local-first personal AI assistant.** Chat, voice and a futuristic dashboard, running on
-your own machine, with no account and no cloud API.
+**A local-first personal AI assistant.** Streaming chat, local memory you approve, voice and a
+futuristic dashboard — on your own machine, with no account and no cloud API.
 
 [![CI](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml/badge.svg)](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-0.3.1-ff2f45)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.6.0-ff2f45)](CHANGELOG.md)
 [![node](https://img.shields.io/badge/node-%E2%89%A518.11-informational)](https://nodejs.org)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![security](https://img.shields.io/badge/security-policy-ff2f45)](SECURITY.md)
@@ -22,9 +22,9 @@ rule-based mock engine, and the UI says `MOCK` on every message it produces.
 
 | Honest status | |
 | --- | --- |
-| Working, tested | Dashboard, chat, settings, health API, model adapter, voice in/out, production serving, CI |
+| Working, tested | Dashboard, streaming chat, local memory with consent, settings, health API, model adapter, voice in/out, production serving, 93 automated tests, CI |
 | Working, untested on your machine | Windows setup, Ollama connection, microphone, Docker image, hosted deploy |
-| Not built yet | Memory, tasks, notes, reminders, documents, automation, mobile apps, user accounts |
+| Not built yet | Tasks, notes, reminders, documents, automation, mobile apps, user accounts |
 
 There is no pretending otherwise anywhere in the app: the status badge, the settings screen
 and every mock reply state exactly which mode is running.
@@ -84,11 +84,11 @@ Full diagrams — request sequence, module map, adapter states, deployment topol
 
 | Area | Phase 1 | Later |
 | --- | --- | --- |
-| Chat | Text conversation, fenced code blocks with a copy button, per-reply mode tag and latency, copy, read aloud, history in the browser | Streaming replies, multi-conversation (2–3) |
+| Chat | **Streaming replies** with a Stop button, fenced code blocks with a copy button, per-reply mode tag and latency, read aloud, history in the browser | Multi-conversation (2–3) |
 | Voice | Speech input, spoken output, language and rate settings | Interruption, offline engines, Telugu and Hindi quality (3) |
 | Dashboard | Backend health, model mode, uptime, memory, quick command bar | Today's tasks and reminders (4) |
 | Model | Ollama adapter with a labelled mock fallback, model swap by env var | Tool routing, better reasoning (8) |
-| Memory | None | Approved facts, SQLite, review and delete (2) |
+| Memory | **Local memory**: you approve each entry, keyword retrieval, edit and delete, disable with `MEMORY_ENABLED=0` | Semantic retrieval (later) |
 | Security | Input validation, origin allow list, rate limits, optional token | User accounts (7) |
 | Deploy | One process, Docker, Render blueprint, smoke test, CI | PWA and mobile packaging (7) |
 
@@ -103,6 +103,12 @@ Every endpoint, limit and behaviour in detail: **[docs/FEATURES.md](docs/FEATURE
 | `GET` | `/api/health` | Service, version, uptime, model mode. `?refresh=1` re-probes the model |
 | `GET` | `/api/models` | Model status only |
 | `POST` | `/api/chat` | `{ "messages": [{ "role": "user", "content": "hi" }] }` |
+| `POST` | `/api/chat/stream` | Same body, answers as Server-Sent Events: `meta`, `delta`*, `done` |
+| `GET` | `/api/memory` | List or search (`?q=`) saved memories |
+| `POST` | `/api/memory` | Save one, requires `approved: true` |
+| `PATCH` | `/api/memory/:id` | Edit one |
+| `DELETE` | `/api/memory/:id` | Delete one |
+| `DELETE` | `/api/memory?confirm=all` | Delete all |
 | `POST` | `/api/chat/refresh` | Clears the cached model probe |
 
 Limits: 20 messages per request, 4000 characters per message, 30 chat calls and 120 API
@@ -127,6 +133,8 @@ Everything is optional and set through environment variables — `.env.example` 
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
 | `REVANTH_MODEL` | `qwen2.5:0.5b` | Model name |
 | `OLLAMA_TIMEOUT_MS` | `45000` | Model call timeout |
+| `DATA_DIR` | `./data` | Where the memory file lives; git-ignored, never served |
+| `MEMORY_ENABLED` | `1` | `0` disables memory completely |
 
 ---
 
@@ -178,16 +186,21 @@ for several users.
 
 ## Roadmap
 
-| Phase | Scope | Status |
+| Version | Scope | Status |
 | --- | --- | --- |
-| 1 | Foundation: dashboard, chat, model adapter, voice | **done** |
-| 2 | Memory and conversation history (SQLite, approval before saving) | next |
-| 3 | Voice intelligence: interruption, Telugu and Hindi | planned |
-| 4 | Tasks, notes, reminders, daily dashboard | planned |
-| 5 | Coding and document assistant | planned |
-| 6 | Controlled automation with confirmations | planned |
-| 7 | Cross-platform: PWA, Android, iOS, desktop, auth, sync | planned |
-| 8 | Advanced intelligence: model upgrades, tool routing | planned |
+| 0.1.0 | Foundation: dashboard, chat, model adapter, voice | done |
+| 0.2.0 | Deployable: single process, token, Docker, Render, CI | done |
+| 0.3.x | Bug fixes, code blocks, security hardening | done |
+| 0.4.0 | Tests, interface reliability, security | done (folded into 0.6.0) |
+| 0.5.0 | Streaming responses | done (folded into 0.6.0) |
+| 0.6.0 | **Local memory with consent, full test suite** | **current** |
+| 0.7.0 | Voice reliability and usability | next |
+| 0.8.0 | Tasks, notes, reminders | planned |
+| 1.0.0 | Stable core local-first assistant | planned |
+
+Deliberately **not** on this roadmap: unrestricted automation, shell commands, filesystem
+access for the model, multi-user sync, mobile apps, agent orchestration. Each needs its own
+design and security review.
 
 The sidebar shows later modules greyed out with their phase number — visible, not clickable,
 because they do not exist yet.
@@ -227,6 +240,7 @@ REVANTH-ONE/
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagrams, module responsibilities, request lifecycle, design decisions |
 | [docs/FEATURES.md](docs/FEATURES.md) | Every feature and endpoint, with limits and known constraints |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | Render, Docker, VPS, environment, security checklist |
+| [docs/TESTING.md](docs/TESTING.md) | How to run the unit, integration and browser suites |
 | [docs/PHASE1.md](docs/PHASE1.md) | Hardware analysis, test log, verification checklist, phase 2 plan |
 | [docs/COMMERCIAL.md](docs/COMMERCIAL.md) | What a sellable version would need, packaging and licensing options |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting, scope, what is promised |
