@@ -1,9 +1,9 @@
 /* global __REVANTH_VERSION__, __REVANTH_BUILD__ */
 import { useState } from "react";
 import StatusPill from "../components/StatusPill.jsx";
-import { LANGUAGE_OPTIONS, speechSupport } from "../services/speech.js";
+import { speechSupport } from "../services/speech.js";
 import { clearAll, removeKey } from "../services/storage.js";
-import { DEFAULT_SETTINGS } from "../config/defaults.js";
+import { DEFAULT_SETTINGS, LANGUAGE_OPTIONS } from "../config/defaults.js";
 
 export default function Settings({ settings, onChange, health, onRefresh }) {
   const [savedNote, setSavedNote] = useState("");
@@ -137,7 +137,7 @@ export default function Settings({ settings, onChange, health, onRefresh }) {
         </label>
 
         <label className="field">
-          <span className="field-label">Speech rate · {settings.rate.toFixed(1)}x</span>
+          <span className="field-label">Speech rate · {Number(settings.rate).toFixed(1)}x</span>
           <input
             type="range"
             min="0.6"

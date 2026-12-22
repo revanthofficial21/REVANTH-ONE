@@ -16,6 +16,15 @@ export default function ChatInput({
     if (autoFocus && ref.current) ref.current.focus();
   }, [autoFocus]);
 
+  // Grow with the text up to 150px, then scroll. A fixed 46px box made anything
+  // longer than one line painful to write.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 150) + "px";
+  }, [value]);
+
   function handleKeyDown(event) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();

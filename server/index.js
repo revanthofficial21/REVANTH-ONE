@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import config from "./config.js";
+import config, { envFile } from "./config.js";
 import healthRoutes from "./routes/health.js";
 import chatRoutes from "./routes/chat.js";
 import { corsMiddleware, securityHeaders, rateLimit } from "./middleware/security.js";
@@ -79,6 +79,7 @@ const server = app.listen(config.port, config.host, () => {
   console.log("  model adapter: ollama at " + config.ollama.url + " (" + config.ollama.model + ")");
   console.log("  client build: " + (hasClientBuild ? clientDist : "not found (dev mode)"));
   console.log("  access token: " + (config.authToken ? "required" : "not set (local mode)"));
+  console.log("  env file: " + (envFile || "none (using the process environment)"));
   console.log("  allowed origins: " + config.allowedOrigins.join(", "));
   console.log("");
 });

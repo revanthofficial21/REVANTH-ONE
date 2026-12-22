@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { speak } from "../services/speech.js";
+import MessageBody from "./MessageBody.jsx";
 
 function formatTime(at) {
   try {
@@ -49,7 +50,7 @@ export default function ChatMessage({ message, settings, onError }) {
         <span className="msg-time">{formatTime(message.at)}</span>
       </div>
 
-      <p className="msg-body">{message.content}</p>
+      <MessageBody content={message.content} onError={onError} />
 
       <div className="msg-actions">
         <button type="button" className="text-btn" onClick={copy}>

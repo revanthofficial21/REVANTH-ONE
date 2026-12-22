@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 const NAV = [
   { id: "dashboard", label: "Dashboard", glyph: "◈", phase: 1 },
   { id: "chat", label: "AI Chat", glyph: "◇", phase: 1 },
@@ -12,6 +14,16 @@ const NAV = [
 ];
 
 export default function Sidebar({ route, open, onNavigate, onClose }) {
+  // Escape should close the drawer, like every other panel on the web.
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(event) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   return (
     <>
       {open && <div className="backdrop" onClick={onClose} aria-hidden="true" />}

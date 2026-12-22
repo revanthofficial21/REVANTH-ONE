@@ -7,7 +7,7 @@ import Chat from "./pages/Chat.jsx";
 import Settings from "./pages/Settings.jsx";
 import { getHealth } from "./services/api.js";
 import { loadJSON, saveJSON } from "./services/storage.js";
-import { DEFAULT_SETTINGS } from "./config/defaults.js";
+import { DEFAULT_SETTINGS, sanitizeSettings } from "./config/defaults.js";
 
 const ROUTES = ["dashboard", "chat", "settings"];
 const PAGE_TITLES = { dashboard: "Dashboard", chat: "AI Chat", settings: "Settings" };
@@ -21,10 +21,7 @@ export default function App() {
   const [route, setRoute] = useState(readRoute);
   const [menuOpen, setMenuOpen] = useState(false);
   const [prefill, setPrefill] = useState("");
-  const [settings, setSettings] = useState(() => ({
-    ...DEFAULT_SETTINGS,
-    ...loadJSON("settings", {}),
-  }));
+  const [settings, setSettings] = useState(() => sanitizeSettings(loadJSON("settings", DEFAULT_SETTINGS)));
   const [health, setHealth] = useState({
     state: "checking",
     data: null,
@@ -73,8 +70,31 @@ export default function App() {
 
   useEffect(() => {
     checkHealth(true);
-    const id = window.setInterval(() => checkHealth(false), 15000);
-    return () => window.clearInterval(id);
+
+    let timer = window.setInterval(() => {
+      if (!document.hidden) checkHealth(false);
+    }, 15000);
+
+    // A hidden tab should not poll a local server every 15 seconds: on a 4 GB
+    // machine that is real CPU. Refresh once when the tab comes back.
+    function onVisibility() {
+      if (document.hidden) {
+        window.clearInterval(timer);
+        timer = null;
+      } else if (!timer) {
+        checkHealth(false);
+        timer = window.setInterval(() => {
+          if (!document.hidden) checkHealth(false);
+        }, 15000);
+      }
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      if (timer) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [checkHealth]);
 
   const quickChat = useCallback(

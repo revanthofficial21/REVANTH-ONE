@@ -4,6 +4,7 @@ import ChatMessage from "../components/ChatMessage.jsx";
 import StatusPill from "../components/StatusPill.jsx";
 import { sendChat } from "../services/api.js";
 import { loadJSON, removeKey, saveJSON } from "../services/storage.js";
+import { sanitizeMessages } from "../config/defaults.js";
 import { speak, stopSpeaking } from "../services/speech.js";
 
 function newId() {
@@ -14,7 +15,7 @@ function newId() {
 const MAX_KEPT = 40;
 
 export default function Chat({ health, settings, prefill, onConsumePrefill, onRefresh }) {
-  const [messages, setMessages] = useState(() => loadJSON("conversation", []));
+  const [messages, setMessages] = useState(() => sanitizeMessages(loadJSON("conversation", [])));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -123,7 +124,7 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
         </div>
       </div>
 
-      <div className="chat-list" ref={listRef}>
+      <div className="chat-list" ref={listRef} role="log" aria-live="polite" aria-label="Conversation">
         {messages.length === 0 && !busy && (
           <div className="empty-state">
             <div className="empty-orb" aria-hidden="true" />

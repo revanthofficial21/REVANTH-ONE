@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.3.0 — bug fixes and readable code
+
+Six bugs found by testing the running app, plus one feature that the product needed.
+
+**Fixed**
+
+- **Stale or hand-edited settings blanked the whole app.** `settings.rate` could be `null`
+  after an upgrade or a browser sync, and `rate.toFixed(1)` threw, unmounting the page.
+  Settings and restored messages are now validated field by field, with a default for
+  anything unusable. `Number(null)` being `0` was handled too, so a blank rate no longer
+  clamps to 0.6×.
+- **`.env` was documented but never read.** The README told you to copy `.env.example`, and
+  nothing loaded it. `server/config.js` now parses `.env` itself, without a dependency, and
+  never overrides a variable already set in the real environment. The banner prints the file
+  it used.
+- **The document could scroll, hiding the top bar.** The chat page forced `height: 100%`
+  inside a flex column, making the document 20 px taller than the viewport; on a phone that
+  pushes the composer under the URL bar. `html`, `body` and the app shell no longer scroll,
+  the chat page fills its parent, and the dashboard's blocks keep their natural height
+  instead of shrinking and clipping their own text.
+- **Mobile viewport height.** The shell now uses `100dvh`, and the viewport meta sets
+  `interactive-widget=resizes-content` so the Android keyboard resizes the layout.
+- **The composer was a fixed 46 px box**, so a multi-line message was written through a
+  two-line slot. It now grows to 150 px and then scrolls.
+- **The mobile drawer ignored Escape.** It closes now.
+- **Health polling kept running in a hidden tab** every 15 seconds. It pauses on
+  `visibilitychange` and refreshes once when the tab returns — real CPU on a 4 GB machine.
+- **The chat log was silent to screen readers.** It is now `role="log"` with
+  `aria-live="polite"`.
+
+**Added**
+
+- **Fenced code blocks in replies.** Triple-backtick fences render as a code block with a
+  language label and a per-block copy button; single backticks render as inline code.
+  Everything is built as React elements — no `dangerouslySetInnerHTML` — so a reply
+  containing `<script>` or an `onerror` attribute displays as text and cannot execute
+  (verified with a hostile payload).
+
 ## Unreleased — documentation
 
 No code changes. Documentation only.

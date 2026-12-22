@@ -4,7 +4,7 @@
 your own machine, with no account and no cloud API.
 
 [![CI](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml/badge.svg)](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-0.2.0-ff2f45)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.3.0-ff2f45)](CHANGELOG.md)
 [![node](https://img.shields.io/badge/node-%E2%89%A518.11-informational)](https://nodejs.org)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -83,7 +83,7 @@ Full diagrams — request sequence, module map, adapter states, deployment topol
 
 | Area | Phase 1 | Later |
 | --- | --- | --- |
-| Chat | Text conversation, per-reply mode tag and latency, copy, read aloud, history in the browser | Streaming replies, multi-conversation (2–3) |
+| Chat | Text conversation, fenced code blocks with a copy button, per-reply mode tag and latency, copy, read aloud, history in the browser | Streaming replies, multi-conversation (2–3) |
 | Voice | Speech input, spoken output, language and rate settings | Interruption, offline engines, Telugu and Hindi quality (3) |
 | Dashboard | Backend health, model mode, uptime, memory, quick command bar | Today's tasks and reminders (4) |
 | Model | Ollama adapter with a labelled mock fallback, model swap by env var | Tool routing, better reasoning (8) |

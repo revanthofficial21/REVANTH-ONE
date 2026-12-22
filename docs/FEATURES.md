@@ -3,7 +3,7 @@
 Everything the application actually does, with its limits. Anything not on this page does
 not exist yet — the roadmap at the end lists what is coming and in which phase.
 
-Version: **0.2.0** · Phase: **1**
+Version: **0.3.0** · Phase: **1**
 
 ---
 
@@ -54,9 +54,12 @@ but keeps the last good values on screen.
 | --- | --- |
 | Send | Enter sends, Shift+Enter adds a line |
 | Input limit | 4000 characters, counter appears under 400 remaining |
+| Composer growth | Grows from one line to 150 px, then scrolls |
 | Context | Last 20 messages sent per request |
 | Local history | Last 40 messages kept in `localStorage` |
 | Per-reply tags | `ollama` or `mock`, plus latency in milliseconds |
+| Code blocks | Triple-backtick fences render as a code block with a language label and its own copy button |
+| Inline code | Single backticks render as inline code |
 | Copy | Copies the message text to the clipboard |
 | Read aloud | Speaks the reply with the configured voice and rate |
 | Typing indicator | Three-dot animation while waiting |
@@ -64,6 +67,8 @@ but keeps the last good values on screen.
 | Notices | Amber banner when the reply came from a fallback |
 | Clear | Deletes the conversation after a confirmation |
 | Empty state | Explains mock mode before the first message |
+| Screen readers | The conversation is a `role="log"` region with `aria-live="polite"` |
+| Safe rendering | Replies are built as React elements, never HTML: a reply containing `<script>` or `onerror` shows as text and cannot execute |
 
 The conversation survives a reload. It is not synced anywhere and not stored on the server.
 
@@ -95,6 +100,7 @@ add its own models. Typing always works.
 | Setting | Stored | Effect |
 | --- | --- | --- |
 | Backend API base | localStorage | Empty = same origin (`/api`). Set an absolute URL to reach another machine |
+| Corrupt values | — | Every stored setting is validated on load; a bad value falls back to its default instead of breaking the page |
 | Access token | localStorage | Sent as `Authorization: Bearer …`; needed when the server sets `AUTH_TOKEN` |
 | Language | localStorage | Used for recognition and speech |
 | Speech rate | localStorage | 0.6–1.6 |
@@ -207,6 +213,7 @@ Error shape: `{ "error": { "code": "INVALID_REQUEST", "message": "…", "details
 | Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store` on API responses |
 | Shell / files | The server never executes commands or reads arbitrary files |
 | Secrets | None in source; `.env` is git-ignored; `.env.example` holds placeholders |
+| Config file | `server/config.js` reads `.env` itself (no dependency) and never overrides a variable already set in the real environment |
 
 ---
 

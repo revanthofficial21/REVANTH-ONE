@@ -1,3 +1,45 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Minimal .env loader. The README tells people to copy .env.example to .env, so
+// something has to read it — before this, those variables were silently ignored.
+// No dependency, no interpolation, and never overrides a variable that is
+// already set in the real environment.
+function loadEnvFile() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [path.resolve(here, "..", ".env"), path.resolve(process.cwd(), ".env")];
+
+  for (const file of candidates) {
+    if (!fs.existsSync(file)) continue;
+
+    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) continue;
+
+      const key = trimmed.slice(0, eq).trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+
+      let value = trimmed.slice(eq + 1).trim();
+      const quoted =
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"));
+      if (quoted) value = value.slice(1, -1);
+
+      if (process.env[key] === undefined) process.env[key] = value;
+    }
+
+    return file;
+  }
+
+  return null;
+}
+
+export const envFile = loadEnvFile();
+
 // Central configuration. Everything overridable with environment variables,
 // so no secret or machine-specific value is ever hard-coded in the source.
 function splitOrigins(raw) {
@@ -8,7 +50,7 @@ function splitOrigins(raw) {
 }
 
 const config = {
-  version: "0.2.0",
+  version: "0.3.0",
   phase: 1,
   port: Number(process.env.PORT) || 5050,
   // Loopback by default. A host like Render needs HOST=0.0.0.0.

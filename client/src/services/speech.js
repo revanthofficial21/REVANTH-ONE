@@ -11,12 +11,9 @@ export const speechSupport = {
   synthesis: typeof window !== "undefined" && "speechSynthesis" in window,
 };
 
-export const LANGUAGE_OPTIONS = [
-  { value: "en-IN", label: "English (India)" },
-  { value: "en-US", label: "English (US)" },
-  { value: "hi-IN", label: "Hindi" },
-  { value: "te-IN", label: "Telugu" },
-];
+import { LANGUAGE_OPTIONS } from "../config/defaults.js";
+
+export { LANGUAGE_OPTIONS };
 
 const RECOGNITION_ERRORS = {
   "not-allowed":

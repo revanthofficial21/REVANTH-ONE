@@ -181,6 +181,10 @@ npm start
 
 Then paste the token into Settings → **Access token**. Without it, chat returns `401`.
 
+Rather than typing variables every time, copy `.env.example` to `.env` and edit it — the
+server reads `.env` on start and prints which file it loaded (`env file: …`). A variable set
+in the real environment wins over the file.
+
 ---
 
 ## 6. Optional: a local model
@@ -240,6 +244,7 @@ server, `dist/` and production dependencies. Ollama is **not** inside the image;
 | `403 ORIGIN_NOT_ALLOWED` | Page served from an origin not in the list | Add that origin to `ALLOWED_ORIGINS` and restart |
 | `429 RATE_LIMITED` | More than 30 chat calls a minute | Wait a minute |
 | Blank page after `npm run build` | Stale cache | Hard reload (Ctrl+Shift+R); check the build stamp in the footer |
+| `env file: none` in the banner | No `.env` in the project root | Copy `.env.example` to `.env`, or ignore it — defaults are fine locally |
 | `npm ci` fails in CI | Lockfile out of step with `package.json` | Run `npm install` in that package and commit the lockfile |
 
 Nothing in the app hides an error: backend failures are logged in the server terminal, and
