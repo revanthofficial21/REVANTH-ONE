@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-labelledby="title desc">
+  <title id="title">REVANTH ONE architecture</title>
+  <desc id="desc">Layered diagram: devices talk to the React client, which calls the Express API on port 5050. The API validates, authorises and rate-limits requests, then passes them to a model adapter that uses Ollama when available and a mock engine otherwise. Storage is browser localStorage in phase 1, SQLite in phase 2. Deployment is a single Node process, also available as a Docker image.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff2f45"/>
+    </marker>
+    <marker id="arrow-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6f6f82"/>
+    </marker>
+    <style>
+      .bg      { fill: #08080b; }
+      .panel   { fill: #13131a; stroke: #2a2a36; stroke-width: 1.5; }
+      .panel-a { fill: #191922; stroke: #3a2a30; stroke-width: 1.5; }
+      .label   { fill: #ececf1; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; font-weight: 600; }
+      .sub     { fill: #a2a2b4; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; }
+      .tiny    { fill: #6f6f82; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+      .head    { fill: #ff2f45; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+      .flow    { stroke: #ff2f45; stroke-width: 2; fill: none; }
+      .flow-d  { stroke: #6f6f82; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+      .flowlbl { fill: #a2a2b4; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1200" height="780"/>
+
+  <!-- header -->
+  <text class="head" x="40" y="46">REVANTH ONE</text>
+  <text class="label" x="40" y="74" style="font-size:20px;">System architecture — phase 1</text>
+  <text class="sub" x="40" y="96">Single user, local-first. One Node process serves the API and the built client.</text>
+
+  <!-- devices -->
+  <rect class="panel" x="40" y="130" width="190" height="196" rx="12"/>
+  <text class="head" x="60" y="158">CLIENTS</text>
+  <text class="sub" x="60" y="186">Windows · Web</text>
+  <text class="sub" x="60" y="210">Android · iOS</text>
+  <text class="tiny" x="60" y="240">phase 1: browser only</text>
+  <text class="tiny" x="60" y="260">phase 7: packaged apps</text>
+  <text class="tiny" x="60" y="288">Chrome / Edge</text>
+  <text class="tiny" x="60" y="306">for voice</text>
+
+  <line class="flow" x1="230" y1="228" x2="286" y2="228" marker-end="url(#arrow)"/>
+  <text class="flowlbl" x="234" y="218">HTTPS</text>
+
+  <!-- react client -->
+  <rect class="panel" x="292" y="130" width="250" height="196" rx="12"/>
+  <text class="head" x="312" y="158">REACT CLIENT</text>
+  <text class="sub" x="312" y="184">Vite dev server :5173</text>
+  <text class="tiny" x="312" y="212">Dashboard</text>
+  <text class="tiny" x="312" y="232">AI Chat</text>
+  <text class="tiny" x="312" y="252">Settings</text>
+  <text class="tiny" x="312" y="272">Web Speech API</text>
+  <text class="tiny" x="312" y="300">services/api.js</text>
+  <text class="tiny" x="312" y="316">adds Bearer token</text>
+
+  <line class="flow" x1="542" y1="228" x2="598" y2="228" marker-end="url(#arrow)"/>
+  <text class="flowlbl" x="544" y="218">/api</text>
+
+  <!-- express -->
+  <rect class="panel" x="604" y="112" width="286" height="232" rx="12"/>
+  <text class="head" x="624" y="140">EXPRESS API :5050</text>
+  <text class="tiny" x="624" y="168">CORS allow list → 403</text>
+  <text class="tiny" x="624" y="188">rate limit 30/min chat</text>
+  <text class="tiny" x="624" y="208">AUTH_TOKEN → 401</text>
+  <text class="tiny" x="624" y="228">schema validation → 400</text>
+  <text class="tiny" x="624" y="248">routes/health.js</text>
+  <text class="tiny" x="624" y="268">routes/chat.js</text>
+  <text class="tiny" x="624" y="296">serves client/dist at /</text>
+  <text class="tiny" x="624" y="316">when built</text>
+
+  <line class="flow" x1="890" y1="196" x2="946" y2="196" marker-end="url(#arrow)"/>
+  <text class="flowlbl" x="893" y="183">adapter</text>
+
+  <!-- adapter -->
+  <rect class="panel-a" x="952" y="150" width="208" height="92" rx="12"/>
+  <text class="head" x="972" y="178">MODEL ADAPTER</text>
+  <text class="tiny" x="972" y="202">services/modelAdapter.js</text>
+  <text class="tiny" x="972" y="222">probe → mode</text>
+
+  <line class="flow" x1="1014" y1="242" x2="1014" y2="286" marker-end="url(#arrow)"/>
+  <path class="flow" d="M 1100 242 V 268 H 1180 V 424 H 1162" marker-end="url(#arrow)"/>
+  <text class="flowlbl" x="1022" y="268">model</text>
+  <text class="flowlbl" x="1128" y="262">fallback</text>
+
+  <rect class="panel" x="952" y="292" width="208" height="76" rx="12"/>
+  <text class="sub" x="972" y="318" style="fill:#8ef0b6;">Ollama :11434</text>
+  <text class="tiny" x="972" y="340">qwen2.5:0.5b · real</text>
+
+  <rect class="panel" x="952" y="386" width="208" height="76" rx="12"/>
+  <text class="sub" x="972" y="412" style="fill:#ffd58a;">Mock engine</text>
+  <text class="tiny" x="972" y="434">labelled fallback</text>
+
+  <!-- data layer -->
+  <rect class="panel" x="40" y="470" width="520" height="150" rx="12"/>
+  <text class="head" x="60" y="498">DATA LAYER</text>
+  <text class="tiny" x="60" y="526">phase 1 — browser localStorage</text>
+  <text class="tiny" x="60" y="546">revanth-one.settings · revanth-one.conversation</text>
+  <text class="tiny" x="60" y="572">phase 2 — SQLite (messages, facts)</text>
+  <text class="tiny" x="60" y="592">phase 7 — sync database</text>
+  <text class="tiny" x="60" y="610">nothing leaves the device</text>
+
+  <path class="flow-d" d="M 417 326 L 417 470" marker-end="url(#arrow-dim)"/>
+  <text class="flowlbl" x="424" y="404">read / write</text>
+
+  <!-- deployment -->
+  <rect class="panel" x="604" y="470" width="556" height="150" rx="12"/>
+  <text class="head" x="624" y="498">DEPLOYMENT</text>
+  <text class="tiny" x="624" y="526">npm start — one process, one port</text>
+  <text class="tiny" x="624" y="546">Dockerfile — multi-stage image</text>
+  <text class="tiny" x="624" y="566">render.yaml — free-tier blueprint</text>
+  <text class="tiny" x="624" y="586">scripts/smoke-test.mjs — post-deploy check</text>
+  <text class="tiny" x="624" y="606">.github/workflows/ci.yml — build + smoke on push</text>
+
+  <path class="flow-d" d="M 747 344 L 747 470" marker-end="url(#arrow-dim)"/>
+  <text class="flowlbl" x="754" y="404">serves dist</text>
+
+  <!-- footnote -->
+  <text class="tiny" x="40" y="672">Solid arrows: request path.  Dashed arrows: read / serve relationships.</text>
+  <text class="tiny" x="40" y="696">The model sits behind one adapter, so replacing Ollama does not touch the app.</text>
+  <text class="tiny" x="40" y="720">Phase 1 status: chat, voice in the browser, health. No memory, tasks or automation yet.</text>
+</svg>

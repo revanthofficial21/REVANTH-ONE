@@ -1,0 +1,223 @@
+# Features
+
+Everything the application actually does, with its limits. Anything not on this page does
+not exist yet — the roadmap at the end lists what is coming and in which phase.
+
+Version: **0.2.0** · Phase: **1**
+
+---
+
+## 1. Status at a glance
+
+| Module | Status | Notes |
+| --- | --- | --- |
+| Dashboard | Working | Health, model mode, uptime, memory, quick command |
+| AI chat | Working | History in the browser, per-reply mode and latency |
+| Voice input | Working, browser-dependent | Chrome and Edge; needs internet in those browsers |
+| Voice output | Working, browser-dependent | `speechSynthesis`, rate and language configurable |
+| Settings | Working | API base, token, language, rate, data deletion |
+| Model adapter | Working | Ollama detection, labelled mock fallback |
+| Production serving | Working | One process serves API and client |
+| Access token | Working | Optional shared secret |
+| Memory | **Not built** | Phase 2 |
+| Tasks, notes, reminders | **Not built** | Phase 4 |
+| Documents, code review | **Not built** | Phase 5 |
+| Automation | **Not built** | Phase 6 |
+| Accounts, sync, mobile apps | **Not built** | Phase 7 |
+
+---
+
+## 2. Dashboard
+
+The landing page. Answers "is my assistant healthy?" in one screen.
+
+| Element | Behaviour |
+| --- | --- |
+| Status orb | Red when offline, amber in mock mode, green with a live model |
+| Status badge | `OLLAMA` / `MOCK` / `OFFLINE` / `CHECKING`; click to re-probe immediately |
+| Hero text | States plainly which mode is running and what to do about it |
+| Quick command | Type or speak a request; it opens the chat and sends it |
+| Backend card | Online/offline plus response time in milliseconds |
+| Model card | Mode and model name |
+| Uptime card | Server uptime and Node version |
+| System health | Service version, platform, process memory, model endpoint, adapter note, last check |
+| Built / next panels | What phase 1 includes and what comes next |
+
+Health refreshes every 15 seconds and on demand. A failed refresh marks the backend offline
+but keeps the last good values on screen.
+
+---
+
+## 3. AI chat
+
+| Feature | Detail |
+| --- | --- |
+| Send | Enter sends, Shift+Enter adds a line |
+| Input limit | 4000 characters, counter appears under 400 remaining |
+| Context | Last 20 messages sent per request |
+| Local history | Last 40 messages kept in `localStorage` |
+| Per-reply tags | `ollama` or `mock`, plus latency in milliseconds |
+| Copy | Copies the message text to the clipboard |
+| Read aloud | Speaks the reply with the configured voice and rate |
+| Typing indicator | Three-dot animation while waiting |
+| Errors | Red banner with the server's own message, dismissible |
+| Notices | Amber banner when the reply came from a fallback |
+| Clear | Deletes the conversation after a confirmation |
+| Empty state | Explains mock mode before the first message |
+
+The conversation survives a reload. It is not synced anywhere and not stored on the server.
+
+---
+
+## 4. Voice
+
+Browser Web Speech API, with feature detection rather than assumption.
+
+| Feature | Detail |
+| --- | --- |
+| Speech input | `SpeechRecognition` / `webkitSpeechRecognition`, single utterance per press |
+| Feedback | Button shows "Listening…" with a pulsing dot while active |
+| Speech output | `SpeechSynthesisUtterance`, voice matched to the chosen language |
+| Languages | English (India), English (US), Hindi, Telugu |
+| Rate | 0.6× to 1.6× |
+| Auto-speak | Optional: read every reply as it arrives |
+| Failures | Human-readable messages for denied permission, no microphone, no speech, no network |
+
+**Limits you should know.** Chrome and Edge send audio to their vendor's servers for
+recognition, so voice input needs an internet connection there. Firefox has no recognition
+at all. Telugu and Hindi quality is whatever the browser engine offers — this app does not
+add its own models. Typing always works.
+
+---
+
+## 5. Settings
+
+| Setting | Stored | Effect |
+| --- | --- | --- |
+| Backend API base | localStorage | Empty = same origin (`/api`). Set an absolute URL to reach another machine |
+| Access token | localStorage | Sent as `Authorization: Bearer …`; needed when the server sets `AUTH_TOKEN` |
+| Language | localStorage | Used for recognition and speech |
+| Speech rate | localStorage | 0.6–1.6 |
+| Auto-speak | localStorage | Reads every reply automatically |
+| Delete conversation | — | Removes the stored chat |
+| Reset settings | — | Restores defaults |
+| Delete all local data | — | Clears every `revanth-one.*` key |
+
+---
+
+## 6. API
+
+Base URL: `http://127.0.0.1:5050/api` (development proxy: `/api` on port 5173).
+
+### `GET /api/health`
+
+```json
+{
+  "status": "ok",
+  "service": "revanth-one-server",
+  "version": "0.2.0",
+  "phase": 1,
+  "uptimeSeconds": 42,
+  "timestamp": "2026-12-22T10:00:00.000Z",
+  "model": { "mode": "mock", "adapter": "ollama-adapter", "model": "mock-engine", "note": "…" },
+  "system": { "platform": "win32", "nodeVersion": "v20.11.0", "memoryUsedMb": 48, "totalMemoryMb": 3800, "freeMemoryMb": 1200 }
+}
+```
+
+- `?refresh=1` forces a fresh model probe instead of the 15-second cache.
+- When `AUTH_TOKEN` is set and the caller has no valid token, `system` and the Ollama block
+  are omitted. Uptime monitors still get `status`.
+
+### `GET /api/models`
+
+Model status only — cheaper for a badge poll. Same auth rule.
+
+### `POST /api/chat`
+
+```json
+{ "messages": [ { "role": "user", "content": "hello" } ] }
+```
+
+Response:
+
+```json
+{
+  "reply": "…",
+  "mode": "mock",
+  "model": "mock-engine",
+  "latencyMs": 2,
+  "warning": "Ollama is not reachable at http://127.0.0.1:11434…",
+  "timestamp": "2026-12-22T10:00:01.000Z"
+}
+```
+
+### `POST /api/chat/refresh`
+
+Clears the cached model probe. Returns `{ "status": "refreshed" }`.
+
+### Validation rules
+
+| Rule | Failure |
+| --- | --- |
+| Body is a JSON object | `400` |
+| `messages` is an array, 1–20 items | `400` |
+| Each item is an object with `role` in `user`, `assistant`, `system` | `400` |
+| Each `content` is a non-empty string of at most 4000 characters | `400` |
+| Last message has `role: "user"` | `400` |
+
+Error shape: `{ "error": { "code": "INVALID_REQUEST", "message": "…", "details": ["…"] } }`
+
+### Error codes
+
+| Code | HTTP | Meaning |
+| --- | --- | --- |
+| `INVALID_REQUEST` | 400 | Body failed validation; `details` lists every problem |
+| `UNAUTHORIZED` | 401 | `AUTH_TOKEN` is set and the request had no valid token |
+| `ORIGIN_NOT_ALLOWED` | 403 | Browser origin is not in `ALLOWED_ORIGINS` |
+| `NOT_FOUND` | 404 | No such API route |
+| `RATE_LIMITED` | 429 | More than 30 chat or 120 API calls per minute from one IP |
+| `INTERNAL_ERROR` | 500 | Unexpected server error; details are in the server log |
+
+---
+
+## 7. Limits
+
+| Limit | Value | Where |
+| --- | --- | --- |
+| Messages per request | 20 | `server/config.js` |
+| Characters per message | 4000 | `server/config.js` and the client input |
+| JSON body | 64 kB | `express.json` |
+| Chat requests | 30 per minute per IP | `routes/chat.js` |
+| All API requests | 120 per minute per IP | `index.js` |
+| Conversation kept locally | 40 messages | `pages/Chat.jsx` |
+| Model output | 320 tokens | `modelAdapter.js` |
+| Model call timeout | 45 s | `OLLAMA_TIMEOUT_MS` |
+| Model probe | 1.5 s, cached 15 s | `modelAdapter.js` |
+
+---
+
+## 8. Security behaviour
+
+| Control | Behaviour |
+| --- | --- |
+| Bind address | `127.0.0.1` by default — not reachable from your network |
+| CORS | API only; the server's own origin plus `ALLOWED_ORIGINS`; others get `403` |
+| Access token | Optional Bearer token; compared in constant time |
+| Health exposure | System details hidden from unauthenticated callers once a token is set |
+| Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store` on API responses |
+| Shell / files | The server never executes commands or reads arbitrary files |
+| Secrets | None in source; `.env` is git-ignored; `.env.example` holds placeholders |
+
+---
+
+## 9. What is missing, and where it lands
+
+| Gap | Phase |
+| --- | --- |
+| Saved facts, memory review, SQLite | 2 |
+| Streaming replies, interruption, better Indic speech | 3 |
+| Tasks, notes, reminders, calendar | 4 |
+| Document upload and Q&A, code explanation | 5 |
+| Approved automation with confirmations | 6 |
+| Accounts, PWA, Android, iOS, desktop, sync | 7 |
+| Model upgrades, tool routing | 8 |

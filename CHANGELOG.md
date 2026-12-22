@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — documentation
+
+No code changes. Documentation only.
+
+- Rewrote `README.md`: badges, screenshot, honest status table, quick start, architecture,
+  feature summary, API and configuration tables, docs index.
+- Added `docs/ARCHITECTURE.md`: hand-drawn SVG diagram plus five Mermaid diagrams
+  (module map, request sequence, adapter states, client state, deployment topology),
+  middleware order, and a table of deliberate limits.
+- Added `docs/architecture.svg`.
+- Added `docs/FEATURES.md`: every feature, endpoint, error code, limit and security control,
+  with an explicit list of what does not exist yet.
+- Added `docs/INSTALL.md`: prerequisites, Windows/macOS/Linux/Docker setup, verification
+  checklist, troubleshooting table, removal steps.
+- Added `docs/COMMERCIAL.md`: packaging options, licensing paths, what must exist before
+  charging money, India-specific practicalities, staged plan.
+
 ## 0.2.0 — deployable
 
 Deployment layer. Local development is unchanged.

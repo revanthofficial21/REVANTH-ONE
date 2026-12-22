@@ -1,183 +1,97 @@
 # REVANTH ONE
 
-A local-first personal AI assistant. Phase 1 gives you a working foundation: a React
-dashboard, an Express backend, a chat interface, browser voice input/output, and a model
-adapter that talks to Ollama when it is available.
+**A local-first personal AI assistant.** Chat, voice and a futuristic dashboard, running on
+your own machine, with no account and no cloud API.
 
-**Nothing leaves your machine.** No account, no cloud API, no telemetry.
+[![CI](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml/badge.svg)](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml)
+[![version](https://img.shields.io/badge/version-0.2.0-ff2f45)](CHANGELOG.md)
+[![node](https://img.shields.io/badge/node-%E2%89%A518.11-informational)](https://nodejs.org)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+![Dashboard](docs/screenshots/dashboard-desktop.png)
 
 ---
 
-## Screenshots
+## What this is, and what it is not
 
-Desktop:
+This is **phase 1 of a staged build**: a working foundation you can run, test and extend.
+The dashboard, the chat window, the backend and the voice layer are real and tested. The
+assistant behind them is not intelligent yet — until Ollama is running, replies come from a
+rule-based mock engine, and the UI says `MOCK` on every message it produces.
 
-| Dashboard | AI Chat |
+| Honest status | |
 | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard-desktop.png) | ![AI Chat](docs/screenshots/chat-desktop.png) |
+| Working, tested | Dashboard, chat, settings, health API, model adapter, voice in/out, production serving, CI |
+| Working, untested on your machine | Windows setup, Ollama connection, microphone, Docker image, hosted deploy |
+| Not built yet | Memory, tasks, notes, reminders, documents, automation, mobile apps, user accounts |
 
-Phone, 390 px wide — the sidebar becomes a drawer:
-
-| Dashboard | AI Chat | Navigation |
-| --- | --- | --- |
-| ![Dashboard on a phone](docs/screenshots/dashboard-phone.png) | ![Chat on a phone](docs/screenshots/chat-phone.png) | ![Sidebar drawer](docs/screenshots/sidebar-phone.png) |
-
-![Settings](docs/screenshots/settings-desktop.png)
-
-The amber **MOCK** badge in every shot means no local model was connected when the picture
-was taken, so the replies come from the rule-based fallback — short and fixed, by design.
-With Ollama running the badge turns green and the same box answers with the model.
+There is no pretending otherwise anywhere in the app: the status badge, the settings screen
+and every mock reply state exactly which mode is running.
 
 ---
 
-## What Phase 1 actually does
+## Quick start
 
-| Working now | Not built yet |
-| --- | --- |
-| Dashboard with backend health, model status, uptime | Memory and saved facts (Phase 2) |
-| Text chat with history kept in the browser | Tasks, notes, reminders (Phase 4) |
-| Model adapter: Ollama if present, otherwise a labelled mock engine | Documents, code review (Phase 5) |
-| Speech input (Chrome/Edge) and spoken replies | Computer automation (Phase 6) |
-| Settings: language, speech rate, data deletion | Android / iOS / desktop packaging (Phase 7) |
-
-The sidebar shows the later modules greyed out with their phase number. They are not
-clickable because they do not exist yet.
-
----
-
-## Requirements
-
-- Windows 11 (also runs on macOS/Linux), Node.js 18.11 or newer
-- Chrome or Edge for voice features (typing works in any browser)
-- Optional: [Ollama](https://ollama.com/download) for real model answers
-
-Check Node is installed:
-
-```bat
-node -v
-npm -v
-```
-
-If `node -v` prints nothing, install the LTS build from <https://nodejs.org> and reopen
-the terminal.
-
----
-
-## Install (Windows, PowerShell or Command Prompt)
-
-```bat
-cd path\to\REVANTH-ONE
+```bash
+git clone https://github.com/revanthofficial21/REVANTH-ONE.git
+cd REVANTH-ONE
 npm run install:all
 ```
 
-That installs the backend dependencies and the frontend dependencies. It takes a couple of
-minutes on first run and about 200 MB of disk.
+Then either the two-terminal development flow:
 
----
-
-## Run
-
-Open **two** terminals in the project folder.
-
-Terminal 1 — backend:
-
-```bat
-npm run dev:server
+```bash
+npm run dev:server     # backend  → http://127.0.0.1:5050
+npm run dev:client     # frontend → http://localhost:5173
 ```
 
-Expected output:
+or the single-process production build:
 
-```
-  REVANTH ONE backend  v0.1.0  (phase 1)
-  http://127.0.0.1:5050/api/health
-  model adapter: ollama at http://127.0.0.1:11434 (qwen2.5:0.5b)
-  allowed origins: http://localhost:5173, http://127.0.0.1:5173
+```bash
+npm run build && npm start   # → http://localhost:5050
 ```
 
-Terminal 2 — frontend:
+On Windows, `start-revanth-one.bat` opens both terminals for you. Full steps, prerequisites
+and troubleshooting: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
-```bat
-npm run dev:client
-```
+Optional local model (needs ~1.5 GB of free RAM):
 
-Then open <http://localhost:5173>.
-
-Shortcut: double-click `start-revanth-one.bat` to open both terminals at once.
-
----
-
-## Quick test
-
-1. Dashboard loads and the status badge reads **MOCK** (amber) — the backend is healthy
-   but no model is connected. Green **OLLAMA** means a model is connected.
-2. Open **AI Chat**, send `hello`. A reply appears with a `mock` tag.
-3. Reload the page. The conversation is still there (it is in localStorage).
-4. Click **Read aloud** on a reply. Chrome/Edge speaks it.
-5. Click **Speak** and say something. Chrome/Edge may ask for microphone permission.
-6. Settings → **Delete all local data** clears everything in this browser.
-
-Backend check without a browser:
-
-```bat
-curl http://127.0.0.1:5050/api/health
-```
-
----
-
-## Connecting a real local model (optional)
-
-On a 4 GB machine, test this only when nothing else heavy is running.
-
-```bat
+```bash
 ollama pull qwen2.5:0.5b
-ollama list
 ```
 
-Leave `ollama serve` running (the Windows app does this for you), then reload the dashboard.
-The badge turns green within a few seconds. If it stays amber, the note under **System
-health** tells you exactly why (not reachable / model not installed).
-
-Change the model without touching code:
-
-```bat
-set REVANTH_MODEL=qwen2.5:1.5b
-npm run dev:server
-```
-
-Reality check: a 0.5B model writes short, often wrong answers. It is a plumbing test, not
-a JARVIS. Quality comes with a bigger model, and a bigger model needs more than 4 GB of RAM.
+The badge turns from amber `MOCK` to green `OLLAMA` within a few seconds. Nothing else
+changes.
 
 ---
 
-## Project structure
+## Architecture
 
-```
-REVANTH-ONE/
-  client/
-    index.html
-    vite.config.js
-    src/
-      App.jsx                 page routing, health polling, settings state
-      config/defaults.js      default settings
-      components/             sidebar, top bar, chat pieces, voice button, status pill
-      pages/                  Dashboard.jsx, Chat.jsx, Settings.jsx
-      services/               api.js, speech.js, storage.js
-      styles/global.css       the whole theme
-  server/
-    index.js                  Express entry; also serves the built client in production
-    config.js                 ports, limits, auth token, Ollama URL — all env-overridable
-    middleware/               security.js, auth.js, errorHandler.js
-    routes/                   health.js, chat.js
-    services/                 modelAdapter.js, mockModel.js
-  scripts/smoke-test.mjs      checks a running deployment end to end
-  docs/PHASE1.md              architecture, test log, next steps
-  docs/DEPLOY.md              Render, Docker, VPS, environment, security checklist
-  Dockerfile                  single image, single port
-  render.yaml                 free-tier blueprint
-  .github/workflows/ci.yml    build + smoke test on every push
-  start-revanth-one.bat       opens both terminals on Windows
-  package.json                convenience scripts
-```
+![Architecture](docs/architecture.svg)
+
+The one decision that matters: **the model sits behind a single adapter**
+(`server/services/modelAdapter.js`). It probes Ollama, decides `mode: "ollama"` or
+`mode: "mock"`, and the rest of the app only ever sees `{ reply, mode, model, latencyMs }`.
+Replacing the model runtime means editing that one file.
+
+Full diagrams — request sequence, module map, adapter states, deployment topology:
+**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+---
+
+## Features
+
+| Area | Phase 1 | Later |
+| --- | --- | --- |
+| Chat | Text conversation, per-reply mode tag and latency, copy, read aloud, history in the browser | Streaming replies, multi-conversation (2–3) |
+| Voice | Speech input, spoken output, language and rate settings | Interruption, offline engines, Telugu and Hindi quality (3) |
+| Dashboard | Backend health, model mode, uptime, memory, quick command bar | Today's tasks and reminders (4) |
+| Model | Ollama adapter with a labelled mock fallback, model swap by env var | Tool routing, better reasoning (8) |
+| Memory | None | Approved facts, SQLite, review and delete (2) |
+| Security | Input validation, origin allow list, rate limits, optional token | User accounts (7) |
+| Deploy | One process, Docker, Render blueprint, smoke test, CI | PWA and mobile packaging (7) |
+
+Every endpoint, limit and behaviour in detail: **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 ---
 
@@ -185,29 +99,29 @@ REVANTH-ONE/
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/health` | Backend, model and system status. Add `?refresh=1` to re-probe the model. |
-| GET | `/api/models` | Model status only. |
-| POST | `/api/chat` | `{ "messages": [{ "role": "user", "content": "hi" }] }` |
-| POST | `/api/chat/refresh` | Clear the cached model probe. |
+| `GET` | `/api/health` | Service, version, uptime, model mode. `?refresh=1` re-probes the model |
+| `GET` | `/api/models` | Model status only |
+| `POST` | `/api/chat` | `{ "messages": [{ "role": "user", "content": "hi" }] }` |
+| `POST` | `/api/chat/refresh` | Clears the cached model probe |
 
-Limits: 20 messages per request, 4000 characters per message, 30 chat requests per minute.
+Limits: 20 messages per request, 4000 characters per message, 30 chat calls and 120 API
+calls per minute per IP, 64 kB body. Bad input returns `400` with a readable reason.
 
 ---
 
 ## Configuration
 
-All optional, set as environment variables before `npm run dev:server`.
-`.env.example` lists every one.
+Everything is optional and set through environment variables — `.env.example` lists them all.
 
-| Variable | Default | Meaning |
+| Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `5050` | Backend port |
-| `HOST` | `127.0.0.1` | Bind address — loopback by default, `0.0.0.0` in a container |
+| `HOST` | `127.0.0.1` | Bind address; use `0.0.0.0` in a container |
 | `NODE_ENV` | `development` | `production` enables `trust proxy` and static client serving |
-| `AUTH_TOKEN` | empty | Shared secret for the API. **Required on any public deploy** |
+| `AUTH_TOKEN` | empty | Shared secret; when set, chat needs `Authorization: Bearer …` |
+| `ALLOWED_ORIGINS` | local dev origins | Comma-separated CORS allow list |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens |
 | `REVANTH_MODEL` | `qwen2.5:0.5b` | Model name |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | CORS allow list |
 | `OLLAMA_TIMEOUT_MS` | `45000` | Model call timeout |
 
 ---
@@ -216,79 +130,99 @@ All optional, set as environment variables before `npm run dev:server`.
 
 One process serves the API and the built client, so a deploy is a single service.
 
-```bat
-npm run install:all
-npm run build
-npm start
+```bash
+npm run build && npm start                       # local production
+npm run docker:build && npm run docker:run       # Docker
+node scripts/smoke-test.mjs <url> <token>        # verify any deployment
 ```
 
-Then open <http://localhost:5050> — the production build, no Vite needed.
+Render: **New → Blueprint**, pick this repo — `render.yaml` fills in the rest.
+Full guide, free-tier limits and the security checklist: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
-- **Render (free)** — push, then New → Blueprint. `render.yaml` fills everything in.
-- **Docker** — `npm run docker:build` then `npm run docker:run`.
-- **Any Node host** — build `npm run install:all && npm run build`, start `npm start`,
-  set `HOST=0.0.0.0` and `AUTH_TOKEN`.
-
-Check a deploy with:
-
-```bat
-node scripts/smoke-test.mjs https://your-app.onrender.com your-access-token
-```
-
-Full steps, the free-tier memory reality and the security checklist: **`docs/DEPLOY.md`**.
+**One thing to know:** a free host cannot run Ollama (512 MB RAM, no GPU). Hosted, the app
+stays in mock mode. Real answers need Ollama on your own machine.
 
 ---
 
-## Security notes
+## Security
 
-- The backend binds to `127.0.0.1`, so it is not reachable from your network.
-- CORS is restricted to the origins in `ALLOWED_ORIGINS`; others get a 403.
-- Every request body is validated; bad input returns a 400 with a readable reason.
-- Rate limits: 30 chat requests and 120 API requests per minute.
-- Optional `AUTH_TOKEN`: when set, `/api/chat` needs a Bearer token and the health
-  endpoint stops showing system details to strangers.
-- No secrets in the code, no `.env` committed, no shell execution, no file access.
-- Speech recognition in Chrome and Edge sends audio to Google's servers. That is a browser
-  behaviour, not something REVANTH ONE controls — use typing if that matters to you.
+- Binds to loopback by default; not reachable from your network
+- CORS restricted to `ALLOWED_ORIGINS` plus the server's own origin; anything else gets `403`
+- Every request body validated; invalid input is rejected, never silently coerced
+- Rate limits on chat and on the whole API
+- Optional `AUTH_TOKEN`; when set, health stops exposing system details to strangers
+- No secrets in the source, `.env` git-ignored, no shell execution, no file-system access
+- Speech recognition sends audio to the browser vendor (Chrome/Edge). That is the browser,
+  not this app — typing avoids it
 
----
-
-## Troubleshooting
-
-**Badge says OFFLINE / "Cannot reach the backend"**
-The backend is not running, or it is on another port. Start `npm run dev:server` and check
-the terminal for `EADDRINUSE` — then close the other process or set `PORT=5051` and change
-the proxy target in `client/vite.config.js` to match.
-
-**Badge says MOCK even though Ollama is installed**
-Run `ollama list`. If `qwen2.5:0.5b` is missing, `ollama pull qwen2.5:0.5b`. If it is there,
-the note under System health shows the connection error.
-
-**First reply takes 30+ seconds**
-Normal for a cold model on 4 GB RAM. The server waits up to 45 seconds.
-
-**Microphone does nothing**
-Voice input needs Chrome or Edge, a working microphone, and permission for `localhost`. In
-Edge, check Settings → Cookies and site permissions → Microphone.
-
-**Port 5173 already in use**
-Vite refuses to start. Close the other Vite window, or change `server.port` in
-`client/vite.config.js`.
-
-**Windows is slow or swapping**
-Close the model, or work in mock mode. Nothing in Phase 1 needs the model.
+No account system exists yet. `AUTH_TOKEN` is one shared secret: right for one person, not
+for several users.
 
 ---
 
 ## Roadmap
 
-1. **Phase 1 — foundation and chat** (this build)
-2. Phase 2 — memory and conversation history
-3. Phase 3 — voice intelligence, Telugu and Hindi
-4. Phase 4 — tasks, notes, reminders, dashboard
-5. Phase 5 — coding and document assistant
-6. Phase 6 — controlled automation
-7. Phase 7 — cross-platform access (PWA, Android, iOS, desktop)
-8. Phase 8 — advanced intelligence
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Foundation: dashboard, chat, model adapter, voice | **done** |
+| 2 | Memory and conversation history (SQLite, approval before saving) | next |
+| 3 | Voice intelligence: interruption, Telugu and Hindi | planned |
+| 4 | Tasks, notes, reminders, daily dashboard | planned |
+| 5 | Coding and document assistant | planned |
+| 6 | Controlled automation with confirmations | planned |
+| 7 | Cross-platform: PWA, Android, iOS, desktop, auth, sync | planned |
+| 8 | Advanced intelligence: model upgrades, tool routing | planned |
 
-See `docs/PHASE1.md` for the architecture, the test log and the exact next steps.
+The sidebar shows later modules greyed out with their phase number — visible, not clickable,
+because they do not exist yet.
+
+---
+
+## Project structure
+
+```
+REVANTH-ONE/
+  client/                     React + Vite frontend
+    src/
+      App.jsx                 routing, health polling, settings state
+      components/             sidebar, top bar, chat pieces, voice button, status pill
+      pages/                  Dashboard.jsx, Chat.jsx, Settings.jsx
+      services/               api.js, speech.js, storage.js
+      config/defaults.js      default settings
+      styles/global.css       the entire theme, one file
+  server/                     Express backend
+    index.js                  entry; serves the built client in production
+    config.js                 ports, limits, auth, Ollama — all env-overridable
+    middleware/               security.js, auth.js, errorHandler.js
+    routes/                   health.js, chat.js
+    services/                 modelAdapter.js, mockModel.js
+  scripts/smoke-test.mjs      end-to-end check of a running deployment
+  docs/                       architecture, features, install, deploy, phase 1, screenshots
+  Dockerfile · render.yaml · .github/workflows/ci.yml
+```
+
+---
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/INSTALL.md](docs/INSTALL.md) | Prerequisites, Windows/macOS/Linux/Docker setup, first run, troubleshooting |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagrams, module responsibilities, request lifecycle, design decisions |
+| [docs/FEATURES.md](docs/FEATURES.md) | Every feature and endpoint, with limits and known constraints |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Render, Docker, VPS, environment, security checklist |
+| [docs/PHASE1.md](docs/PHASE1.md) | Hardware analysis, test log, verification checklist, phase 2 plan |
+| [docs/COMMERCIAL.md](docs/COMMERCIAL.md) | What a sellable version would need, packaging and licensing options |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome. Keep the constraints intact: free tooling, low-end
+hardware, no cloud dependency, and no feature claimed as working until it is tested.
+`npm run build` and the CI smoke test must pass before a PR is merged.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
