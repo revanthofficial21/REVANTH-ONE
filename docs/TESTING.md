@@ -32,19 +32,19 @@ Plain `node:test` and `node:assert`, no framework, no dependencies. 54 tests.
 
 ### Integration — `tests/integration/`
 
-The real Express app, imported from `server/app.js`, listening on port `0`. A temporary `DATA_DIR` keeps your real memory untouched. A **fake Ollama** (`tests/integration/helpers/fakeOllama.mjs`) speaks the two endpoints the adapter uses, so streaming is tested with no model installed. 22 tests.
+The real Express app, imported from `server/app.js`, listening on port `0`. A temporary `DATA_DIR` keeps your real memory untouched. A **fake Ollama** (`tests/integration/helpers/fakeOllama.mjs`) speaks the two endpoints the adapter uses, so streaming is tested with no model installed. 23 tests.
 
 | File | Covers |
 | --- | --- |
 | `api.test.mjs` | Mock mode, non-streaming chat, SSE shape, memory consent, CRUD, validation, static fallback, data dir outside `dist` |
-| `stream.test.mjs` | Ollama streaming passthrough, a line split across two writes, a malformed line in the middle, non-streaming parity |
+| `stream.test.mjs` | Ollama streaming passthrough, a line split across two writes, a malformed line in the middle, **client disconnect aborts the upstream call**, non-streaming parity |
 | `failure.test.mjs` | Model returns 500 → falls back to mock with a warning, and the upstream error never reaches the browser |
 | `auth.test.mjs` | 401 without a token, 401 with a wrong one, 200 with the right one, streaming and memory protected, health hides system detail |
 | `disabled.test.mjs` | `MEMORY_ENABLED=0`: writes refused with `MEMORY_DISABLED`, chat still works |
 
 ### Browser — `tests/browser/run.cjs`
 
-Starts the production build on a free port with `OLLAMA_URL` pointing at a closed port (deterministic mock mode), drives it with Puppeteer. 17 checks:
+Starts the production build on a free port with `OLLAMA_URL` pointing at a closed port (deterministic mock mode), drives it with Puppeteer. 18 checks:
 
 1. Application loads, correct title
 2. Dashboard renders hero, quick command, three stat cards, health table
@@ -62,7 +62,8 @@ Starts the production build on a free port with `OLLAMA_URL` pointing at a close
 14. A memory can be deleted
 15. At 390×844 the composer is on screen and nothing scrolls horizontally
 16. The mobile drawer opens and closes on Escape
-17. No browser console errors
+17. A double click sends only one message
+18. No browser console errors
 
 On failure it writes `tests/browser/artifacts/failure.png` (git-ignored) and CI uploads it as a build artifact.
 

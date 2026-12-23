@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.6.1 — bug fixes
+
+Found by probing edge cases the suite did not cover yet. Every fix has a regression test.
+
+**Fixed**
+
+- **A double click sent the message twice.** The `busy` check read React state, and two
+  clicks in the same tick both saw `false`. A ref now guards the send path synchronously, so
+  one question gets one answer.
+- **A cancelled reply lost its mode tag.** Stopping a stream sends `{ cancelled: true }`, and
+  the completion handler overwrote `mode` with `undefined`, so a stopped reply showed no
+  `MOCK`/`OLLAMA` label. The handler now only writes the fields the stream actually reported.
+  Verified against a slow fake model: text stops growing, the label survives, "Reply stopped"
+  appears, and a new message can be sent.
+- **`PATCH /api/memory/:id` with an empty body returned 200** and bumped `updatedAt` while
+  changing nothing. It now returns `400 NOTHING_TO_UPDATE`.
+- **The smoke test sent every chat request twice** (a leftover unused variable), wasting a
+  request against the chat rate limit on every run.
+
+**Tests**
+
+- Integration: client disconnect aborts the upstream model call — the fake server now stops
+  generating when the socket closes, so the assertion means something (23 tests).
+- Browser: a double click sends exactly one message (18 checks).
+- Integration: empty memory PATCH is rejected.
+
 ## Unreleased — project structure
 
 No behaviour change.

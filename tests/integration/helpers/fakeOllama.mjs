@@ -14,7 +14,12 @@ export async function startFakeOllama(options = {}) {
     splitLine = false,
     closeEarly = false,
     hang = false,
+    chunkDelay = 2,
   } = options;
+
+  // Counters so a test can tell a finished stream from an aborted one.
+  let closedConnections = 0;
+  let completedStreams = 0;
 
   const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/api/tags") {
@@ -53,11 +58,21 @@ export async function startFakeOllama(options = {}) {
 
       res.writeHead(200, { "Content-Type": "application/x-ndjson" });
 
+      let aborted = false;
+      res.on("close", () => {
+        if (res.writableEnded) return;
+        aborted = true;
+        closedConnections += 1;
+      });
+
       const pieces = [];
       for (let i = 0; i < reply.length; i += chunkSize) pieces.push(reply.slice(i, i + chunkSize));
 
       let index = 0;
       for (const piece of pieces) {
+        // A real server stops generating when the client disconnects; so does
+        // this one, which is what makes the abort assertion meaningful.
+        if (aborted || res.writableEnded || res.destroyed) return;
         const line = JSON.stringify({ message: { role: "assistant", content: piece }, done: false }) + "\n";
 
         if (splitLine && index === 1) {
@@ -73,7 +88,7 @@ export async function startFakeOllama(options = {}) {
         if (malformedLine && index === 1) res.write("{ this is not json }\n");
 
         index += 1;
-        await new Promise((r) => setTimeout(r, 2));
+        await new Promise((r) => setTimeout(r, chunkDelay));
       }
 
       if (closeEarly) {
@@ -82,6 +97,7 @@ export async function startFakeOllama(options = {}) {
       }
 
       res.write(JSON.stringify({ done: true }) + "\n");
+      completedStreams += 1;
       res.end();
       return;
     }
@@ -96,6 +112,8 @@ export async function startFakeOllama(options = {}) {
   return {
     url: "http://127.0.0.1:" + server.address().port,
     close: () => new Promise((resolve) => server.close(resolve)),
+    closedConnections: () => closedConnections,
+    completedStreams: () => completedStreams,
     server,
   };
 }

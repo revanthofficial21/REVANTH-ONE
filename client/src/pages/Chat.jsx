@@ -23,6 +23,9 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
   const [notice, setNotice] = useState("");
   const listRef = useRef(null);
   const abortRef = useRef(null);
+  // A ref, not state: two clicks in the same tick would both read busy === false,
+  // and the user would get two replies for one question.
+  const busyRef = useRef(false);
 
   // Persist only settled messages: writing on every streamed token would hammer
   // localStorage on a small machine.
@@ -66,7 +69,8 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
 
   async function send(text) {
     const content = String(text || "").trim();
-    if (!content || busy) return;
+    if (!content || busyRef.current) return;
+    busyRef.current = true;
 
     const userMessage = { id: newId(), role: "user", content, at: Date.now() };
     const replyId = newId();
@@ -102,12 +106,15 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
         },
         onDone: (data) => {
           settled = true;
-          patchMessage(replyId, {
-            streaming: false,
-            mode: data.mode || undefined,
-            model: data.model || undefined,
-            latencyMs: data.latencyMs,
-          });
+
+          // Only overwrite what the stream actually reported: a cancelled
+          // stream sends { cancelled: true } and would otherwise erase the
+          // mode that the meta event already set.
+          const patch = { streaming: false };
+          if (data.mode) patch.mode = data.mode;
+          if (data.model) patch.model = data.model;
+          if (typeof data.latencyMs === "number") patch.latencyMs = data.latencyMs;
+          patchMessage(replyId, patch);
 
           if (data.cancelled) {
             if (!received) {
@@ -162,6 +169,7 @@ export default function Chat({ health, settings, prefill, onConsumePrefill, onRe
       }
     } finally {
       abortRef.current = null;
+      busyRef.current = false;
       setBusy(false);
       setStreaming(false);
       if (!settled) {

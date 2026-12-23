@@ -4,7 +4,7 @@
 futuristic dashboard — on your own machine, with no account and no cloud API.
 
 [![CI](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml/badge.svg)](https://github.com/revanthofficial21/REVANTH-ONE/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-0.6.0-ff2f45)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.6.1-ff2f45)](CHANGELOG.md)
 [![node](https://img.shields.io/badge/node-%E2%89%A518.11-informational)](https://nodejs.org)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![security](https://img.shields.io/badge/security-policy-ff2f45)](SECURITY.md)
@@ -22,7 +22,7 @@ rule-based mock engine, and the UI says `MOCK` on every message it produces.
 
 | Honest status | |
 | --- | --- |
-| Working, tested | Dashboard, streaming chat, local memory with consent, settings, health API, model adapter, voice in/out, production serving, 93 automated tests, CI |
+| Working, tested | Dashboard, streaming chat, local memory with consent, settings, health API, model adapter, voice in/out, production serving, 95 automated tests, CI |
 | Working, untested on your machine | Windows setup, Ollama connection, microphone, Docker image, hosted deploy |
 | Not built yet | Tasks, notes, reminders, documents, automation, mobile apps, user accounts |
 
@@ -207,7 +207,7 @@ for several users.
 | 0.3.x | Bug fixes, code blocks, security hardening | done |
 | 0.4.0 | Tests, interface reliability, security | done (folded into 0.6.0) |
 | 0.5.0 | Streaming responses | done (folded into 0.6.0) |
-| 0.6.0 | **Local memory with consent, full test suite** | **current** |
+| 0.6.1 | Bug fixes: double submit, cancelled replies, empty memory PATCH | **current** |
 | 0.7.0 | Voice reliability and usability | next |
 | 0.8.0 | Tasks, notes, reminders | planned |
 | 1.0.0 | Stable core local-first assistant | planned |

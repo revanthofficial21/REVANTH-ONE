@@ -1,7 +1,7 @@
 {
   "name": "revanth-one-tests",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Unit, integration and browser tests for REVANTH ONE",
   "type": "commonjs",
   "scripts": {

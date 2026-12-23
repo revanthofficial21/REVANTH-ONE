@@ -108,12 +108,7 @@ async function main() {
     check("chat without the token is rejected with 401", noToken.status === 401, "status " + noToken.status);
   }
 
-  const streamRes = await call("/api/chat/stream", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] }),
-  });
-  // call() parses JSON, so read the raw body with fetch for the SSE check.
+  // Read the raw body: call() would try to parse the SSE stream as JSON.
   const rawStream = await fetch(base + "/api/chat/stream", {
     method: "POST",
     headers: { ...headers(), "Content-Type": "application/json" },

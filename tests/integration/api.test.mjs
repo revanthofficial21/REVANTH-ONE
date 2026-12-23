@@ -41,7 +41,7 @@ test("health reports mock mode when no model is reachable", async () => {
   assert.equal(res.status, 200);
   assert.equal(body.status, "ok");
   assert.equal(body.model.mode, "mock");
-  assert.equal(body.version, "0.6.0");
+  assert.equal(body.version, "0.6.1");
 });
 
 test("non-streaming chat answers in mock mode", async () => {
@@ -84,6 +84,8 @@ test("memory requires explicit approval", async () => {
   assert.equal((await res.json()).error.code, "CONSENT_REQUIRED");
 });
 
+let entryId = "";
+
 test("memory create, list, search, edit, delete", async () => {
   const created = await post("/api/memory", {
     text: "My project uses Node.js and Express",
@@ -93,6 +95,7 @@ test("memory create, list, search, edit, delete", async () => {
   assert.equal(created.status, 201);
   const { entry } = await created.json();
   assert.ok(entry.id);
+  entryId = entry.id;
 
   const list = await (await fetch(base + "/api/memory")).json();
   assert.equal(list.enabled, true);
@@ -132,6 +135,14 @@ test("memory rejects credentials, bad ids and missing confirmation", async () =>
     method: "DELETE",
   });
   assert.equal(missing.status, 404);
+
+  const emptyPatch = await fetch(base + "/api/memory/" + entryId, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  assert.equal(emptyPatch.status, 400);
+  assert.equal((await emptyPatch.json()).error.code, "NOTHING_TO_UPDATE");
 
   const noConfirm = await fetch(base + "/api/memory", { method: "DELETE" });
   assert.equal(noConfirm.status, 400);

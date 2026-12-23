@@ -78,6 +78,14 @@ router.patch("/memory/:id", (req, res) => {
 
   // A partial update may legitimately omit text, so only apply what was sent.
   const hasText = typeof body.text === "string";
+  const hasTags = Array.isArray(body.tags);
+
+  if (!hasText && !hasTags) {
+    res.status(400).json({
+      error: { code: "NOTHING_TO_UPDATE", message: "Send text, tags, or both." },
+    });
+    return;
+  }
   if (hasText && errors.length) {
     res.status(400).json({ error: { code: "INVALID_REQUEST", message: errors.join(" "), details: errors } });
     return;
@@ -85,7 +93,7 @@ router.patch("/memory/:id", (req, res) => {
 
   const updated = updateEntry(id, {
     text: hasText ? entry.text : undefined,
-    tags: Array.isArray(body.tags) ? entry.tags : undefined,
+    tags: hasTags ? entry.tags : undefined,
   });
 
   if (!updated) {

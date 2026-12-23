@@ -358,8 +358,30 @@ function assert(condition, message) {
       assert(opened && closed, "drawer did not open and close: " + opened + "/" + closed);
     });
 
-    // ---- 17. no console errors ----
-    await check("17. no browser console errors", async () => {
+    // ---- 17. one click pair must not send twice ----
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.goto(base + "/#/chat", { waitUntil: "networkidle2" });
+    await check("17. a double click sends only one message", async () => {
+      await page.evaluate(() => localStorage.removeItem("revanth-one.conversation"));
+      await page.reload({ waitUntil: "networkidle2" });
+      await page.waitForSelector(".composer-input");
+      await page.type(".composer-input", "double click test");
+      await page.evaluate(() => {
+        const button = document.querySelector(".send-btn");
+        button.click();
+        button.click();
+      });
+      await new Promise((r) => setTimeout(r, 3000));
+      const counts = await page.evaluate(() => ({
+        user: document.querySelectorAll(".msg-user").length,
+        assistant: document.querySelectorAll(".msg-assistant").length,
+      }));
+      assert(counts.user === 1, "expected 1 user message, saw " + counts.user);
+      assert(counts.assistant === 1, "expected 1 reply, saw " + counts.assistant);
+    });
+
+    // ---- 18. no console errors ----
+    await check("18. no browser console errors", async () => {
       // A missing favicon or similar noise is filtered; real errors are not.
       const real = consoleErrors.filter((e) => !/favicon|DevTools/i.test(e));
       assert(real.length === 0, real.join(" | ").slice(0, 300));

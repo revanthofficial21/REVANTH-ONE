@@ -57,7 +57,7 @@ export function isLoopbackHost(host) {
 }
 
 const config = {
-  version: "0.6.0",
+  version: "0.6.1",
   phase: 1,
   port: Number(process.env.PORT) || 5050,
   // Loopback by default. A host like Render needs HOST=0.0.0.0.
