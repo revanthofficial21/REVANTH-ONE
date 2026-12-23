@@ -36,7 +36,7 @@ export default function Sidebar({ route, open, onNavigate, onClose }) {
           </div>
           <div className="brand-text">
             <strong>REVANTH ONE</strong>
-            <span>phase 1 · foundation</span>
+            <span>local-first assistant</span>
           </div>
         </div>
 

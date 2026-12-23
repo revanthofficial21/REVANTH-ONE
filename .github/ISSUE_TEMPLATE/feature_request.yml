@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest something REVANTH ONE should do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        REVANTH ONE is local-first and stays that way: no cloud AI, no telemetry, no
+        paid service, and nothing that gives the model unrestricted shell or file access.
+        Requests that need those are out of scope, but say why and it can be discussed.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do that is awkward or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: Describe the behaviour you want, not the implementation.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Chat and streaming
+        - Memory
+        - Voice
+        - Dashboard and UI
+        - Model adapter / Ollama
+        - Deploy and Docker
+        - Documentation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+    validations:
+      required: false

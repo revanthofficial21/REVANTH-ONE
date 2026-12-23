@@ -9,7 +9,7 @@ futuristic dashboard — on your own machine, with no account and no cloud API.
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![security](https://img.shields.io/badge/security-policy-ff2f45)](SECURITY.md)
 
-![Dashboard](docs/screenshots/dashboard-desktop.png)
+![REVANTH ONE dashboard](docs/screenshots/dashboard-desktop.png)
 
 ---
 
@@ -28,6 +28,20 @@ rule-based mock engine, and the UI says `MOCK` on every message it produces.
 
 There is no pretending otherwise anywhere in the app: the status badge, the settings screen
 and every mock reply state exactly which mode is running.
+
+### Screenshots
+
+| Chat, with a code block | Memory you approved |
+| --- | --- |
+| ![Chat](docs/screenshots/chat-desktop.png) | ![Memory](docs/screenshots/memory-desktop.png) |
+
+| Settings | Phone: dashboard · chat · memory |
+| --- | --- |
+| ![Settings](docs/screenshots/settings-desktop.png) | ![Dashboard on a phone](docs/screenshots/dashboard-phone.png) ![Chat on a phone](docs/screenshots/chat-phone.png) ![Memory on a phone](docs/screenshots/memory-phone.png) |
+
+Captured from the 0.6.0 production build with no model connected, which is why every shot
+shows the amber **MOCK** badge. The sidebar becomes a drawer on a phone:
+[dashboard](docs/screenshots/sidebar-phone.png).
 
 ---
 
@@ -207,32 +221,62 @@ because they do not exist yet.
 
 ---
 
-## Project structure
+## Repository layout
 
 ```
 REVANTH-ONE/
-  client/                     React + Vite frontend
-    src/
-      App.jsx                 routing, health polling, settings state
-      components/             sidebar, top bar, chat pieces, voice button, status pill
-      pages/                  Dashboard.jsx, Chat.jsx, Settings.jsx
-      services/               api.js, speech.js, storage.js
-      config/defaults.js      default settings
-      styles/global.css       the entire theme, one file
-  server/                     Express backend
-    index.js                  entry; serves the built client in production
-    config.js                 ports, limits, auth, Ollama — all env-overridable
-    middleware/               security.js, auth.js, errorHandler.js
-    routes/                   health.js, chat.js
-    services/                 modelAdapter.js, mockModel.js
-  scripts/smoke-test.mjs      end-to-end check of a running deployment
-  docs/                       architecture, features, install, deploy, phase 1, screenshots
-  Dockerfile · render.yaml · .github/workflows/ci.yml
+├── client/                      React + Vite frontend
+│   ├── index.html
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx              hash routing, health polling, settings state
+│       ├── main.jsx
+│       ├── config/defaults.js   defaults + sanitizers for stored data
+│       ├── components/          Sidebar, TopBar, ChatInput, ChatMessage, MessageBody,
+│       │                        VoiceButton, StatusPill, BuildStamp
+│       ├── pages/               Dashboard, Chat, Memory, Settings
+│       ├── services/            api.js (REST + SSE), speech.js, storage.js,
+│       │                        markdown.js, sse.js
+│       └── styles/global.css    the entire theme
+│
+├── server/                      Express backend
+│   ├── app.js                   the app: middleware, routes, static serving
+│   ├── index.js                 startup guards, listen, shutdown
+│   ├── config.js                env parsing, limits, .env loader
+│   ├── middleware/              security.js, auth.js, errorHandler.js
+│   ├── routes/                  health.js, chat.js, memory.js
+│   └── services/                modelAdapter.js, mockModel.js, memoryStore.js, prompt.js
+│
+├── tests/
+│   ├── unit/                    54 tests: validation, settings, markdown, SSE, memory
+│   ├── integration/             22 tests: real app, fake Ollama, auth, failures
+│   └── browser/run.cjs          17 checks in real Chromium
+│
+├── scripts/smoke-test.mjs       end-to-end check of any running deployment
+├── docs/                        architecture, features, install, deploy, testing,
+│                                security audit, commercial notes, screenshots
+├── .github/                     CI workflow, issue and pull-request templates
+├── Dockerfile · render.yaml     deployment
+├── README.md · ROADMAP.md       what it is, what ships next
+├── SECURITY.md · PRIVACY.md     how to report, what is stored
+├── CONTRIBUTING.md              the constraints a change must keep
+└── CHANGELOG.md
 ```
+
+Three rules hold it together:
+
+1. **The client never talks to a model.** It posts to `/api` and receives text, mode and
+   latency — streaming or not.
+2. **The model is never assumed to exist.** The adapter probes, then answers from Ollama or
+   from the labelled mock engine.
+3. **The server owns policy.** Validation, origins, tokens and rate limits live on the server,
+   so a modified client cannot bypass them.
 
 ---
 
 ## Documentation
+
+Everything below is also indexed at **[docs/README.md](docs/README.md)**.
 
 | Document | Contents |
 | --- | --- |
@@ -246,15 +290,18 @@ REVANTH-ONE/
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting, scope, what is promised |
 | [PRIVACY.md](PRIVACY.md) | Exactly what is stored, what leaves the machine, your controls |
 | [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md) | The audit: findings, evidence, fixes, remaining risks |
+| [ROADMAP.md](ROADMAP.md) | What ships next, and what is deliberately not planned |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | The constraints a change must keep, and how to run the checks |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. Keep the constraints intact: free tooling, low-end
-hardware, no cloud dependency, and no feature claimed as working until it is tested.
-`npm run build` and the CI smoke test must pass before a PR is merged.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it lists
+the constraints a change must keep (MIT, local-first, free, small, honest) and the checks to
+run. In short — `npm test`, `npm run build` and the CI smoke test must pass, and no feature is
+described as working until a test proves it.
 
 ## License
 

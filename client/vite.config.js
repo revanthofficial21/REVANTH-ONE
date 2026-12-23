@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react()],
   define: {
     __REVANTH_BUILD__: JSON.stringify(buildTime),
-    __REVANTH_VERSION__: JSON.stringify("0.3.1"),
+    __REVANTH_VERSION__: JSON.stringify("0.6.0"),
   },
   server: {
     port: 5173,

@@ -12,19 +12,19 @@ function formatUptime(seconds) {
   return h + "h " + (m % 60) + "m";
 }
 
-const PHASE_ONE_ITEMS = [
-  "Express backend on port 5050 with a health endpoint",
-  "React + Vite frontend talking to the backend",
-  "Model adapter with Ollama detection and a labelled mock fallback",
-  "Chat with history kept in this browser",
+const WORKING_NOW = [
+  "Streaming chat with a Stop button and labelled mock mode",
+  "Local memory you approve, stored in one file on this computer",
+  "Model adapter with Ollama detection and a mock fallback",
   "Browser speech input and spoken replies",
-  "Dark dashboard, responsive down to phone width",
+  "Express API on port 5050 with health, chat and memory routes",
+  "One process serves the app and the API in production",
 ];
 
-const NEXT_PHASE_ITEMS = [
-  "Phase 2 — personal memory and conversation history",
-  "Phase 3 — voice improvements and Telugu / Hindi",
-  "Phase 4 — tasks, notes and reminders",
+const NEXT_UP = [
+  "Voice reliability: interruption, better Hindi and Telugu",
+  "Tasks, notes and reminders",
+  "Document reading and code review",
 ];
 
 export default function Dashboard({ health, settings, onNavigate, onQuickChat, onRefresh }) {
@@ -184,9 +184,9 @@ export default function Dashboard({ health, settings, onNavigate, onQuickChat, o
 
       <section className="grid-2">
         <div className="card">
-          <h3 className="card-title">Built in phase 1</h3>
+          <h3 className="card-title">Working now</h3>
           <ul className="check-list">
-            {PHASE_ONE_ITEMS.map((item) => (
+            {WORKING_NOW.map((item) => (
               <li key={item}>
                 <span className="tick" aria-hidden="true">
                   ✓
@@ -200,7 +200,7 @@ export default function Dashboard({ health, settings, onNavigate, onQuickChat, o
         <div className="card">
           <h3 className="card-title">Next up</h3>
           <ul className="plain-list">
-            {NEXT_PHASE_ITEMS.map((item) => (
+            {NEXT_UP.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>

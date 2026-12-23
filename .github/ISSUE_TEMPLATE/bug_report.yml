@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in REVANTH ONE does not work as described
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please **do not** include access tokens, memory file
+        contents, or anything personal in a public issue.
+        For a security problem, use [private reporting](../security/advisories/new) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what actually happened.
+      placeholder: |
+        1. Opened the dashboard
+        2. Clicked Speak
+        3. Nothing happened and the console shows ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the footer of the app, or `GET /api/health`.
+      placeholder: "api 0.6.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node version, browser, and whether Ollama was running.
+      placeholder: "Windows 11, Node 20.11, Chrome 131, Ollama not running"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Server terminal output or browser console errors. Remove anything private first.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I am on the latest commit on `main`
+          required: true
+        - label: I have not included tokens, keys or personal data
+          required: true

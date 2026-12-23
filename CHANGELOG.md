@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — project structure
+
+No behaviour change.
+
+- Added `CONTRIBUTING.md`, `ROADMAP.md` and `docs/README.md` (a documentation index).
+- Added `.editorconfig`, issue templates (bug report, feature request) and a pull-request
+  template under `.github/`.
+- README: a screenshot gallery, a full repository layout tree, and links to the new files.
+- Screenshots regenerated from the 0.6.0 build — the set now includes the Memory page on
+  desktop and phone.
+- The sidebar subtitle and the dashboard's "working now" list now describe 0.6.0 instead of
+  phase 1; the footer shows v0.6.0.
+
 ## 0.6.0 — streaming, local memory and a real test suite
 
 This release covers what the roadmap listed as 0.4.0 (tests, reliability, security), 0.5.0
