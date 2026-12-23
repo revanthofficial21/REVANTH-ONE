@@ -24,7 +24,7 @@ body:
     attributes:
       label: Version
       description: From the footer of the app, or `GET /api/health`.
-      placeholder: "api 0.6.0"
+      placeholder: "api 0.6.1"
     validations:
       required: true
   - type: input

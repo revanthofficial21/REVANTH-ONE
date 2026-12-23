@@ -3,7 +3,7 @@
 Everything the application actually does, with its limits. Anything not on this page does
 not exist yet — the roadmap at the end lists what is coming and in which phase.
 
-Version: **0.6.0** · Phase: **1**
+Version: **0.6.1** · Phase: **1**
 
 ---
 
